@@ -113,7 +113,11 @@ class Engine(unittest.TestCase):
 
     def test_dashboard_renders_data(self):
         self.init()
-        self.run_de("add", "Post memo", "--kind", "Task", "--status", "Needs you", "--flags", "outside eyes")
+        self.run_de("add", "Post memo", "--kind", "Task", "--status", "Needs you", "--flags", "outside eyes", "--due", "2026-12-20")
+        r = self.run_de("add", "No due", "--kind", "Task", "--status", "Needs you", "--flags", "money", ok=False)
+        self.assertNotEqual(r.returncode, 0)
+        r = self.run_de("add", "Flagged idea", "--kind", "Idea", "--status", "Captured", "--flags", "money", ok=False)
+        self.assertNotEqual(r.returncode, 0)
         out = self.run_de("dashboard").stdout.strip()
         with open(out) as f:
             html = f.read()

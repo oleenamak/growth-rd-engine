@@ -8,7 +8,7 @@ An item needs the owner only if it trips at least one flag. Check each item agai
 | **outside eyes** | is sent, posted, published or seen by people outside | email a customer, post on LinkedIn, launch a campaign |
 | **can't undo** | can't be reversed | cancel an account, delete data, give notice, sign |
 | **speaks as me** | carries the owner's voice, taste or relationships | reply to an investor, text a friend, write the bio |
-| **my login or hands** | needs their account, phone, body or presence | call the bank, book a dentist, sign up for a tool |
+| **my login or hands** | needs their account, phone, body or presence, or information only they have | call the bank, book a dentist, sign up for a tool, "where are the interview notes?" |
 
 ## Routing
 

@@ -286,6 +286,10 @@ def cmd_add(a):
             data[k] = v
     if data["status"] == "Done":
         data["done_on"] = today()
+    if data["status"] == "Needs you" and not data.get("due"):
+        die("Needs you items need --due (the date the default applies, or a check-in date).")
+    if data["kind"] == "Idea" and data["flags"]:
+        die("Ideas carry no flags. Flag the action once the idea becomes a task or decision.")
     for k, v in data.items():
         if isinstance(v, str):
             validate(k, v)
@@ -488,7 +492,7 @@ def compute(home, cfg):
     items, log = load_items(home, cfg), read_log(home)
     t = dt.date.today()
     by = lambda k, opts: {o: sum(1 for i in items if i.get(k) == o) for o in opts}
-    needs = sorted([public(i) for i in items if i.get("status") == "Needs you" and not i.get("answer")], key=lambda i: str(i.get("due") or "9999"))
+    needs = sorted([public(i) for i in items if i.get("status") == "Needs you"], key=lambda i: str(i.get("due") or "9999"))
     done = [i for i in items if i.get("status") == "Done"]
     well = [i for i in done if i.get("learning") and i.get("next_action")]
     agent_decided = [i for i in items if not (i.get("flags") or []) and i.get("status") in ("Agent on it", "Done", "Waiting on others") and i.get("kind") != "Idea"]

@@ -25,7 +25,8 @@ h2{font-weight:400;font-size:19px;margin:0 0 4px}
 table{width:100%;border-collapse:collapse;font-size:14px;margin-top:8px}
 th,td{text-align:left;padding:7px 6px;border-top:1px solid var(--rule);vertical-align:top}
 th{font:10.5px var(--mono);text-transform:uppercase;letter-spacing:.05em;color:var(--muted);border-top:0}
-.tag{display:inline-block;font:10.5px/1 var(--mono);border:1px solid var(--ink);border-radius:999px;padding:3px 6px;margin:0 3px 3px 0}
+.tag{display:inline-block;font:10.5px/1 var(--mono);border:1px solid var(--ink);border-radius:999px;padding:3px 6px;margin:0 3px 3px 0;white-space:nowrap}
+td:last-child{white-space:nowrap}
 .bar{display:grid;grid-template-columns:120px 1fr 32px;gap:8px;align-items:center;font:12px var(--mono);margin:6px 0}
 .track{height:10px;background:#f0f0f0;border-radius:5px;overflow:hidden}
 .fill{height:100%;background:var(--ink)}
@@ -70,7 +71,7 @@ else {
   <div class="grid">
     <div class="panel">
       <h2>Needs you</h2><div class="hint">Sorted by due date. Answer in your tool; the next sweep acts on it.</div>
-      ${S.needs_you.length ? `<table><tr><th>Item</th><th>Flags</th><th>Agent's call</th><th>Due</th></tr>${S.needs_you.map(i => `<tr><td>${e(i.title)}${i.yes_does ? `<div class="hint">Yes does: ${e(i.yes_does)}</div>` : ""}</td><td>${(i.flags || []).map(f => `<span class="tag">${e(f)}</span>`).join("")}</td><td>${e(i.agent_call)}</td><td>${e(i.due)}</td></tr>`).join("")}</table>` : `<div class="empty">Nothing needs you right now.</div>`}
+      ${S.needs_you.length ? `<table><tr><th>Item</th><th>Flags</th><th>Agent's call</th><th>Due</th></tr>${S.needs_you.map(i => `<tr><td>${e(i.title)}${i.answer ? `<div class="hint">You said ${e(i.answer)}. Your step: ${e(i.next_action)}</div>` : i.yes_does ? `<div class="hint">Yes does: ${e(i.yes_does)}</div>` : ""}</td><td>${(i.flags || []).map(f => `<span class="tag">${e(f)}</span>`).join("")}</td><td>${e(i.agent_call)}</td><td>${e(i.due)}</td></tr>`).join("")}</table>` : `<div class="empty">Nothing needs you right now.</div>`}
     </div>
     <div class="panel">
       <h2>Last 8 weeks</h2>
