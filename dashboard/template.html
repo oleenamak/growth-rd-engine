@@ -62,7 +62,7 @@ else {
   <div class="kpis">
     <div class="kpi"><div class="n">${S.needs_you.length}</div><div class="l">waiting on you${S.oldest_waiting_days != null ? ` · oldest ${S.oldest_waiting_days}d` : ""}</div></div>
     <div class="kpi"><div class="n">${S.decisions.total}</div><div class="l">decisions made (${S.decisions.by_owner} you, ${S.decisions.by_agents} agents)</div></div>
-    <div class="kpi"><div class="n">${pct(S.never_needed, S.total)}</div><div class="l">of ${S.total} items never needed you</div></div>
+    <div class="kpi"><div class="n">${pct(S.never_needed, S.actionable)}</div><div class="l">of ${S.actionable} actions never needed you</div></div>
     <div class="kpi"><div class="n">${S.shipped}</div><div class="l">shipped (done)</div></div>
     <div class="kpi"><div class="n">${pct(S.closed_well, S.shipped)}</div><div class="l">learning → next action (${S.closed_well}/${S.shipped})</div></div>
     <div class="kpi"><div class="n">${pct(m.matches, m.answers)}</div><div class="l">agent's call matched you (${m.matches}/${m.answers})</div></div>

@@ -22,13 +22,13 @@ Pick the line for the owner's agent in [docs/scheduling.md](../docs/scheduling.m
 
 ## 4. First sweep and dashboard
 
-1. Run a sweep ([sweep.md](sweep.md)) over the last 7 days of notes.
+1. Run a sweep ([sweep.md](sweep.md)) over the last 7 days of notes (Obsidian: `de.py new-notes --days 7`; Heptabase: `read_journal_range` for the last 7 days).
 2. `python3 scripts/de.py check` must report 0 problems.
-3. `python3 scripts/de.py dashboard --open`.
+3. `python3 scripts/de.py dashboard --open` (drop `--open` when there's no screen, e.g. a remote or scheduled run).
 
 ## 5. Tell the owner (5 lines max)
 
 - Where the Needs you view is (Obsidian: open `Decisions Engine/Decisions Engine.base`, tab "Needs you").
 - How to answer: set the `answer` property to Yes / Not now / No (or Option A / B).
 - How many items were captured, how many agents took, how many need them.
-- When the next sweep runs.
+- When the next sweep runs. If they skipped scheduling: "No schedule yet. Say 'sweep' whenever you want one."

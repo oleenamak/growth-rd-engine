@@ -13,6 +13,8 @@ These instructions work with any agent that can read files and run shell command
 | "dashboard" | run `python3 scripts/de.py dashboard --open` |
 | "weekly review" | [engine/learn.md](engine/learn.md) |
 
+**Engine home** (config.json, state, decision log, dashboard): `--home`, else `$DECISIONS_ENGINE_HOME`, else the path saved in `~/.decisions-engine.json` by `de.py init`. Every `de.py` command finds it the same way. Obsidian puts it at `<vault>/Decisions Engine/`.
+
 Always read [engine/flags.md](engine/flags.md) and [engine/schema.md](engine/schema.md) before a sweep, then the adapter for their platform in `adapters/` (the platform is in the engine home's `config.json`).
 
 ## Hard rules

@@ -91,6 +91,25 @@ class Engine(unittest.TestCase):
         self.assertEqual([os.path.basename(n) for n in notes], ["d1.md"])
         self.run_de("mark-swept")
         self.assertEqual(self.run_de("new-notes").stdout.strip(), "")
+        self.run_de("mark-swept")
+        old = os.path.join(self.vault, "Daily", "old.md")
+        with open(old, "w") as f:
+            f.write("- [ ] old\n")
+        os.utime(old, (1, 1))
+        self.assertEqual(self.run_de("new-notes", "--days", "7").stdout.strip(), "")
+
+    def test_title_wording_kept_and_body_set(self):
+        self.init()
+        self.run_de("add", "Raise prices?", "--kind", "Decision", "--status", "Captured")
+        p = os.path.join(self.home, "Items", "Raise prices.md")
+        with open(p) as f:
+            self.assertIn("Original wording: Raise prices?", f.read())
+        self.run_de("set", "Raise prices", "body=line one\\nline two")
+        with open(p) as f:
+            self.assertTrue(f.read().endswith("line one\nline two\n"))
+        self.run_de("add", "Quick fix", "--kind", "Task", "--status", "Done")
+        data, _ = de.parse_note(open(os.path.join(self.home, "Items", "Quick fix.md")).read())
+        self.assertTrue(data["done_on"])
 
     def test_dashboard_renders_data(self):
         self.init()

@@ -15,7 +15,10 @@ An item needs the owner only if it trips at least one flag. Check each item agai
 - **No flag →** an agent decides and does it. Status `Agent on it`, then `Done`. Log the call; the owner can reverse it.
 - **Any flag, and an agent can prepare it →** prepare it first (draft, research, options), then status `Needs you` with one exact action.
 - **"my login or hands" →** status `Needs you`, owner = the owner, next action = the one-line thing to do, prep included.
-- **Ideas →** status `Captured`, next action = a one-week test they can keep or kill.
+- **Ideas →** status `Captured`, **no flags** (flags belong to actions, not ideas). Next action = the smallest test that would tell them keep or kill. Once they keep it, it becomes a Task or Project and gets routed like any action.
+- **Projects →** `Captured` until there's a concrete next step; then route that step.
+- **Blocked agent work** (the inputs aren't in the notes, e.g. "summarize the interviews" with no interviews to read) → status `Waiting on others`, next action = exactly what's missing and where to put it. If only the owner can supply it, make it a Needs you item with flag "my login or hands".
+- **Skip** headings, priority labels ("Clear admin") and pure reflection.
 
 **Prep never trips a flag.** Research, comparing, drafting, summarizing and organizing are agent work. Only the step that commits (sends, pays, publishes) comes back as a card.
 

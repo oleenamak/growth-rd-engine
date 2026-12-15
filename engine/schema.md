@@ -4,7 +4,7 @@ Every to-do, idea, project and decision is one item. Same fields on every platfo
 
 | Field | Values |
 | --- | --- |
-| title | the item in the owner's words |
+| title | the item in the owner's words (Obsidian file names can't hold `? : # / \|`; the original wording goes on the note body's first line) |
 | status | Captured, Agent on it, Needs you, Waiting on others, Done, Killed, Expired |
 | kind | Task, Decision, Idea, Project |
 | area | one of the areas in config.json (default: Work, Content, Life admin, R&D) |

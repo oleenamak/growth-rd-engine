@@ -271,7 +271,7 @@ def need_obsidian(cfg, what):
 
 def cmd_add(a):
     home = find_home(a.home); cfg = load_config(home); need_obsidian(cfg, "add")
-    title = SAFE.sub("", a.title).strip()[:120]
+    title = re.sub(r"\s+", " ", SAFE.sub("", a.title)).strip()[:120]
     if not title:
         die("Empty title.")
     existing = find_item(home, cfg, title)
@@ -284,16 +284,21 @@ def cmd_add(a):
         v = getattr(a, k)
         if v:
             data[k] = v
+    if data["status"] == "Done":
+        data["done_on"] = today()
     for k, v in data.items():
         if isinstance(v, str):
             validate(k, v)
+    body = a.body or ""
+    if title != a.title.strip():
+        body = f"Original wording: {a.title.strip()}\n\n" + body  # file names can't hold ? : # etc.
     if data["status"] == "Needs you" and data["kind"] == "Decision":
         open_dec = [i for i in load_items(home, cfg) if i.get("status") == "Needs you" and i.get("kind") == "Decision" and not i.get("answer")]
         if len(open_dec) >= MAX_OPEN_DECISIONS:
             print(f"warning: {len(open_dec)} decisions already wait on the owner (max {MAX_OPEN_DECISIONS}). Combine or drop one.", file=sys.stderr)
     path = os.path.join(items_dir(home, cfg), title + ".md")
     with open(path, "w", encoding="utf-8") as f:
-        f.write(dump_note(data, a.body or ""))
+        f.write(dump_note(data, body))
     print(json.dumps({"created": True, "title": title, "path": path}))
 
 
@@ -303,11 +308,15 @@ def cmd_set(a):
     if not it:
         die(f"No item titled '{a.title}'.", 2)
     data = {k: it.get(k) for k in FIELDS}
+    body = it["_body"]
     for pair in a.pairs:
         if "=" not in pair:
             die(f"Use key=value, got '{pair}'.")
         k, v = pair.split("=", 1)
         k = k.strip()
+        if k == "body":
+            body = v.replace("\\n", "\n")
+            continue
         if k not in FIELDS:
             die(f"Unknown field '{k}'. Fields: {FIELDS}")
         v = v.strip()
@@ -319,7 +328,7 @@ def cmd_set(a):
     if data.get("status") == "Done" and not data.get("done_on"):
         data["done_on"] = today()
     with open(it["_path"], "w", encoding="utf-8") as f:
-        f.write(dump_note(data, it["_body"]))
+        f.write(dump_note(data, body))
     print(json.dumps({"updated": it["title"]}))
 
 
@@ -395,6 +404,9 @@ def cmd_new_notes(a):
         die("On Heptabase, read journals with the MCP tool read_journal_range (adapters/heptabase.md).")
     last = read_state(home)
     since = dt.datetime.fromisoformat(last).timestamp() if last else 0
+    if a.days:
+        since = max(since, (dt.datetime.now() - dt.timedelta(days=a.days)).timestamp())
+    set_state(home, "sweep_started", dt.datetime.now().isoformat())
     vault, seen, out = cfg["vault"], set(), []
     excl = [os.path.join(vault, e) for e in cfg.get("exclude", [])]
     for pattern in cfg["notes"]:
@@ -409,14 +421,26 @@ def cmd_new_notes(a):
     print(f"# {len(out)} note(s) changed since {last or 'the start'}", file=sys.stderr)
 
 
-def cmd_mark_swept(a):
-    home = find_home(a.home)
-    now = dt.datetime.now().isoformat()
+def set_state(home, key, value):
     p = os.path.join(home, "state.md")
     s = open(p, encoding="utf-8").read() if os.path.exists(p) else STATE
-    s = re.sub(r"last_sweep:\s*\S+", f"last_sweep: {now}", s)
+    if re.search(rf"^{key}:", s, re.M):
+        s = re.sub(rf"^{key}:.*$", f"{key}: {value}", s, flags=re.M)
+    else:
+        s = s.rstrip("\n") + f"\n{key}: {value}\n"
     open(p, "w", encoding="utf-8").write(s)
-    print(json.dumps({"last_sweep": now}))
+
+
+def cmd_mark_swept(a):
+    """Save the time the sweep STARTED (set by new-notes), so edits made mid-sweep are read next time."""
+    home = find_home(a.home)
+    p = os.path.join(home, "state.md")
+    s = open(p, encoding="utf-8").read() if os.path.exists(p) else STATE
+    m = re.search(r"^sweep_started:\s*(\S+)", s, re.M)
+    when = m.group(1) if m and m.group(1) != "none" else dt.datetime.now().isoformat()
+    set_state(home, "last_sweep", when)
+    set_state(home, "sweep_started", "none")
+    print(json.dumps({"last_sweep": when}))
 
 
 def cmd_snapshot(a):
@@ -447,8 +471,12 @@ def problems(items, log):
             out.append(f"'{t}': unknown kind {i.get('kind')!r}.")
         if st == "Needs you" and not flags:
             out.append(f"'{t}': in Needs you with no flag. Route it to an agent or add the flag that applies.")
-        if st == "Needs you" and i.get("kind") == "Decision" and not (i.get("yes_does") and i.get("if_no_answer") and i.get("due")):
-            out.append(f"'{t}': decision card needs yes_does, if_no_answer and due.")
+        if st == "Needs you" and not i.get("due"):
+            out.append(f"'{t}': every Needs you item needs a due date.")
+        if st == "Needs you" and i.get("kind") == "Decision" and not (i.get("yes_does") and i.get("if_no_answer")):
+            out.append(f"'{t}': decision card needs yes_does and if_no_answer.")
+        if i.get("kind") == "Idea" and flags:
+            out.append(f"'{t}': ideas carry no flags; flag the action once the idea becomes a task or decision.")
         if st == "Done" and not (i.get("learning") and i.get("next_action")):
             out.append(f"'{t}': Done without a learning and a next action.")
         if st == "Needs you" and i.get("answer") and not any(r["item"] == t for r in log):
@@ -487,7 +515,8 @@ def compute(home, cfg):
         "total": len(items), "by_status": by("status", STATUSES), "by_kind": by("kind", KINDS),
         "by_area": {a: sum(1 for i in items if i.get("area") == a) for a in cfg.get("areas", [])},
         "needs_you": needs, "oldest_waiting_days": max(ages) if ages else None,
-        "never_needed": sum(1 for i in items if not (i.get("flags") or [])),
+        "actionable": sum(1 for i in items if i.get("kind") != "Idea"),
+        "never_needed": sum(1 for i in items if i.get("kind") != "Idea" and not (i.get("flags") or [])),
         "decisions": {"by_owner": len(log), "by_agents": len(agent_decided), "total": len(log) + len(agent_decided)},
         "shipped": len(done), "closed_well": len(well),
         "done_missing_learning": [i["title"] for i in done if i not in well],
@@ -539,7 +568,8 @@ def main(argv=None):
     x.add_argument("platform", choices=["obsidian", "heptabase"])
     x.add_argument("--vault"); x.add_argument("--notes", nargs="*"); x.add_argument("--areas")
     x.add_argument("--folder", default="Decisions Engine")
-    sp("new-notes", cmd_new_notes, help="notes changed since the last sweep")
+    x = sp("new-notes", cmd_new_notes, help="notes changed since the last sweep")
+    x.add_argument("--days", type=int, help="also limit to the last N days (first sweep: 7)")
     x = sp("add", cmd_add, help="create an item")
     x.add_argument("title"); x.add_argument("--kind", required=True, choices=KINDS)
     x.add_argument("--status", required=True, choices=STATUSES)
