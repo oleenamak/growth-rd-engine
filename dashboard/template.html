@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Decisions Engine · dashboard</title>
+<style>
+:root{--ink:#171717;--muted:#666;--rule:#e5e5e5;--soft:#fafafa;--serif:Georgia,"Times New Roman",serif;--mono:"SF Mono",ui-monospace,Menlo,Consolas,monospace}
+*{box-sizing:border-box}
+body{margin:0;background:#fff;color:var(--ink);font:15px/1.55 var(--serif)}
+.wrap{max-width:1080px;margin:0 auto;padding:36px 20px 64px}
+h1{font-weight:400;font-size:32px;margin:0}
+h2{font-weight:400;font-size:19px;margin:0 0 4px}
+.sub,.hint{font:12px/1.5 var(--mono);color:var(--muted)}
+.kpis{display:grid;grid-template-columns:repeat(6,1fr);border:1px solid var(--rule);border-radius:8px;margin-top:22px;overflow:hidden}
+.kpi{padding:14px;border-right:1px solid var(--rule)}
+.kpi:last-child{border-right:0}
+.kpi .n{font-size:30px;line-height:1.1}
+.kpi .l{font:11px/1.35 var(--mono);color:var(--muted);margin-top:4px}
+@media(max-width:860px){.kpis{grid-template-columns:repeat(3,1fr)}.kpi:nth-child(-n+3){border-bottom:1px solid var(--rule)}.kpi:nth-child(3){border-right:0}}
+@media(max-width:480px){.kpis{grid-template-columns:1fr 1fr}.kpi{border-right:0;border-bottom:1px solid var(--rule)}}
+.grid{display:grid;grid-template-columns:1.25fr .75fr;gap:22px;margin-top:26px}
+@media(max-width:860px){.grid{grid-template-columns:1fr}}
+.panel{border:1px solid var(--rule);border-radius:8px;padding:16px}
+table{width:100%;border-collapse:collapse;font-size:14px;margin-top:8px}
+th,td{text-align:left;padding:7px 6px;border-top:1px solid var(--rule);vertical-align:top}
+th{font:10.5px var(--mono);text-transform:uppercase;letter-spacing:.05em;color:var(--muted);border-top:0}
+.tag{display:inline-block;font:10.5px/1 var(--mono);border:1px solid var(--ink);border-radius:999px;padding:3px 6px;margin:0 3px 3px 0}
+.bar{display:grid;grid-template-columns:120px 1fr 32px;gap:8px;align-items:center;font:12px var(--mono);margin:6px 0}
+.track{height:10px;background:#f0f0f0;border-radius:5px;overflow:hidden}
+.fill{height:100%;background:var(--ink)}
+.weeks{display:flex;align-items:flex-end;gap:10px;height:120px;margin-top:12px}
+.wk{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px}
+.cols{display:flex;align-items:flex-end;gap:2px;height:96px}
+.cols div{width:9px;background:var(--ink)}
+.cols div.d{background:#888}.cols div.a{background:#c9c9c9}
+.wk span{font:9.5px var(--mono);color:var(--muted)}
+.legend{font:11px var(--mono);color:var(--muted);margin-top:8px}
+.legend i{display:inline-block;width:9px;height:9px;margin:0 4px 0 10px;vertical-align:middle}
+ul.plain{margin:6px 0 0;padding-left:18px;font-size:14px}
+.empty{font:12px var(--mono);color:var(--muted);padding:8px 0}
+</style>
+</head>
+<body>
+<div class="wrap" id="app"></div>
+<script>
+const S = /*STATS*/null;
+const e = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const pct = (a, b) => b ? Math.round(100 * a / b) + "%" : "–";
+const app = document.getElementById("app");
+if (!S) { app.innerHTML = "<h1>No data yet</h1><p class='sub'>Run <code>python3 scripts/de.py dashboard --open</code>.</p>"; }
+else {
+  const m = S.match, maxW = Math.max(1, ...S.weeks.map(w => Math.max(w.captured, w.done, w.answered)));
+  const statusBars = Object.entries(S.by_status).filter(([, n]) => n).map(([k, n]) =>
+    `<div class="bar"><span>${e(k)}</span><div class="track"><div class="fill" style="width:${pct(n, S.total)}"></div></div><b>${n}</b></div>`).join("");
+  const areaBars = Object.entries(S.by_area).map(([k, n]) =>
+    `<div class="bar"><span>${e(k)}</span><div class="track"><div class="fill" style="width:${pct(n, S.total)}"></div></div><b>${n}</b></div>`).join("");
+  const flagRows = Object.entries(m.by_flag).map(([f, [a, b]]) => `<tr><td>${e(f)}</td><td>${a} of ${b}</td><td>${pct(a, b)}</td></tr>`).join("");
+  app.innerHTML = `
+  <h1>Decisions Engine</h1>
+  <div class="sub">Generated ${e(S.generated.replace("T", " "))} · ${e(S.platform)} · v${e(S.version)}</div>
+  <div class="kpis">
+    <div class="kpi"><div class="n">${S.needs_you.length}</div><div class="l">waiting on you${S.oldest_waiting_days != null ? ` · oldest ${S.oldest_waiting_days}d` : ""}</div></div>
+    <div class="kpi"><div class="n">${S.decisions.total}</div><div class="l">decisions made (${S.decisions.by_owner} you, ${S.decisions.by_agents} agents)</div></div>
+    <div class="kpi"><div class="n">${pct(S.never_needed, S.total)}</div><div class="l">of ${S.total} items never needed you</div></div>
+    <div class="kpi"><div class="n">${S.shipped}</div><div class="l">shipped (done)</div></div>
+    <div class="kpi"><div class="n">${pct(S.closed_well, S.shipped)}</div><div class="l">learning → next action (${S.closed_well}/${S.shipped})</div></div>
+    <div class="kpi"><div class="n">${pct(m.matches, m.answers)}</div><div class="l">agent's call matched you (${m.matches}/${m.answers})</div></div>
+  </div>
+  <div class="grid">
+    <div class="panel">
+      <h2>Needs you</h2><div class="hint">Sorted by due date. Answer in your tool; the next sweep acts on it.</div>
+      ${S.needs_you.length ? `<table><tr><th>Item</th><th>Flags</th><th>Agent's call</th><th>Due</th></tr>${S.needs_you.map(i => `<tr><td>${e(i.title)}${i.yes_does ? `<div class="hint">Yes does: ${e(i.yes_does)}</div>` : ""}</td><td>${(i.flags || []).map(f => `<span class="tag">${e(f)}</span>`).join("")}</td><td>${e(i.agent_call)}</td><td>${e(i.due)}</td></tr>`).join("")}</table>` : `<div class="empty">Nothing needs you right now.</div>`}
+    </div>
+    <div class="panel">
+      <h2>Last 8 weeks</h2>
+      <div class="weeks">${S.weeks.map(w => `<div class="wk"><div class="cols"><div style="height:${w.captured / maxW * 96}px" title="captured ${w.captured}"></div><div class="d" style="height:${w.done / maxW * 96}px" title="done ${w.done}"></div><div class="a" style="height:${w.answered / maxW * 96}px" title="answered ${w.answered}"></div></div><span>${e(w.week.slice(5))}</span></div>`).join("")}</div>
+      <div class="legend"><i style="background:#171717"></i>captured<i style="background:#888"></i>done<i style="background:#c9c9c9"></i>answered by you</div>
+    </div>
+  </div>
+  <div class="grid">
+    <div class="panel">
+      <h2>Quality: did it end in a learning?</h2>
+      <div class="hint">A launch only counts when it produced a learning and a next action.</div>
+      ${S.done_missing_learning.length ? `<ul class="plain">${S.done_missing_learning.map(t => `<li>${e(t)}</li>`).join("")}</ul>` : `<div class="empty">Every done item has a learning and a next action.</div>`}
+      <h2 style="margin-top:18px">How the agents read you</h2>
+      <div class="hint">Agent's call vs your answer, by flag. Five matches in a row on a low-risk kind → the agent asks to take that call.</div>
+      ${flagRows ? `<table><tr><th>Flag</th><th>Matched</th><th>Rate</th></tr>${flagRows}</table>` : `<div class="empty">No answers logged yet.</div>`}
+    </div>
+    <div class="panel">
+      <h2>Where items are</h2>${statusBars || `<div class="empty">No items yet.</div>`}
+      <h2 style="margin-top:16px">By area</h2>${areaBars}
+      ${S.problems.length ? `<h2 style="margin-top:16px">Engine checks</h2><ul class="plain">${S.problems.map(p => `<li>${e(p)}</li>`).join("")}</ul>` : ""}
+    </div>
+  </div>`;
+}
+</script>
+</body>
+</html>
