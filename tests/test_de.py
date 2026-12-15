@@ -27,15 +27,15 @@ class Engine(unittest.TestCase):
 
     def init(self):
         self.run_de("init", "obsidian", "--vault", self.vault, "--notes", "Daily/*.md")
-        self.home = os.path.join(self.vault, "Decisions Engine")
+        self.home = os.path.join(self.vault, "Make More Decisions Engine")
 
     def test_init_creates_layout(self):
         self.init()
-        for f in ["config.json", "state.md", "decision-log.md", "Decisions Engine.base"]:
+        for f in ["config.json", "state.md", "decision-log.md", "Make More Decisions Engine.base"]:
             self.assertTrue(os.path.exists(os.path.join(self.home, f)), f)
-        base = open(os.path.join(self.home, "Decisions Engine.base")).read()
+        base = open(os.path.join(self.home, "Make More Decisions Engine.base")).read()
         self.assertIn('name: "Needs you"', base)
-        self.assertIn('file.inFolder("Decisions Engine/Items")', base)
+        self.assertIn('file.inFolder("Make More Decisions Engine/Items")', base)
 
     def test_add_dedupe_set_and_roundtrip(self):
         self.init()

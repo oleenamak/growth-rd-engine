@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Decisions Engine · dashboard</title>
+<title>Make More Decisions Engine · dashboard</title>
 <style>
 :root{--ink:#171717;--muted:#666;--rule:#e5e5e5;--soft:#fafafa;--serif:Georgia,"Times New Roman",serif;--mono:"SF Mono",ui-monospace,Menlo,Consolas,monospace}
 *{box-sizing:border-box}
@@ -58,7 +58,7 @@ else {
     `<div class="bar"><span>${e(k)}</span><div class="track"><div class="fill" style="width:${pct(n, S.total)}"></div></div><b>${n}</b></div>`).join("");
   const flagRows = Object.entries(m.by_flag).map(([f, [a, b]]) => `<tr><td>${e(f)}</td><td>${a} of ${b}</td><td>${pct(a, b)}</td></tr>`).join("");
   app.innerHTML = `
-  <h1>Decisions Engine</h1>
+  <h1>Make More Decisions Engine</h1>
   <div class="sub">Generated ${e(S.generated.replace("T", " "))} · ${e(S.platform)} · v${e(S.version)}</div>
   <div class="kpis">
     <div class="kpi"><div class="n">${S.needs_you.length}</div><div class="l">waiting on you${S.oldest_waiting_days != null ? ` · oldest ${S.oldest_waiting_days}d` : ""}</div></div>

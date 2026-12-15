@@ -4,7 +4,7 @@ Uses the Heptabase MCP server (connect it in your agent first; the Heptabase des
 
 ## Setup: create the database
 
-1. `create_database` with name "Decisions Engine". Save `id` and `tagId` into `config.json` (`database_id`, `tag_id`).
+1. `create_database` with name "Make More Decisions Engine". Save `id` and `tagId` into `config.json` (`database_id`, `tag_id`).
 2. `edit_database` with one batch of `createProperty` edits (new property IDs must start with `CREATE-`):
    - select **status**: Captured, Agent on it, Needs you, Waiting on others, Done, Killed, Expired
    - select **kind**: Task, Decision, Idea, Project

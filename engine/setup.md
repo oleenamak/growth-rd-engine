@@ -13,7 +13,7 @@ If you can't ask (a scheduled or one-shot run), use the defaults and say so in y
 
 ## 2. Create the database
 
-- **Obsidian:** `python3 scripts/de.py init obsidian --vault "<vault>" [--notes "Daily/*.md" ...] [--areas "A,B,C"]`. This creates `Decisions Engine/` in the vault with `Items/`, a `Decisions Engine.base` file holding the six views, `config.json`, `state.md` and `decision-log.md`. See [adapters/obsidian.md](../adapters/obsidian.md).
+- **Obsidian:** `python3 scripts/de.py init obsidian --vault "<vault>" [--notes "Daily/*.md" ...] [--areas "A,B,C"]`. This creates `Make More Decisions Engine/` in the vault with `Items/`, a `Make More Decisions Engine.base` file holding the six views, `config.json`, `state.md` and `decision-log.md`. See [adapters/obsidian.md](../adapters/obsidian.md).
 - **Heptabase:** `python3 scripts/de.py init heptabase --home ~/decisions-engine-home`, then create the database through MCP as in [adapters/heptabase.md](../adapters/heptabase.md) and write its IDs into `config.json`.
 
 ## 3. Schedule the sweep
@@ -28,7 +28,7 @@ Pick the line for the owner's agent in [docs/scheduling.md](../docs/scheduling.m
 
 ## 5. Tell the owner (5 lines max)
 
-- Where the Needs you view is (Obsidian: open `Decisions Engine/Decisions Engine.base`, tab "Needs you").
+- Where the Needs you view is (Obsidian: open `Make More Decisions Engine/Make More Decisions Engine.base`, tab "Needs you").
 - How to answer: set the `answer` property to Yes / Not now / No (or Option A / B).
 - How many items were captured, how many agents took, how many need them.
 - When the next sweep runs. If they skipped scheduling: "No schedule yet. Say 'sweep' whenever you want one."

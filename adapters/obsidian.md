@@ -5,8 +5,8 @@ Works with any folder of markdown files; the Obsidian app adds the table views. 
 ## Layout (created by `de.py init obsidian`)
 
 ```
-<vault>/Decisions Engine/
-  Decisions Engine.base   six table views (Obsidian 1.9+ Bases)
+<vault>/Make More Decisions Engine/
+  Make More Decisions Engine.base   six table views (Obsidian 1.9+ Bases)
   Items/                  one note per item, fields in the note's properties
   config.json             platform, notes globs, areas
   state.md                last sweep time
@@ -35,4 +35,4 @@ A no-flag task finished in the same sweep: `add ... --status Done`, then `set "T
 
 ## How the owner answers
 
-Open `Decisions Engine.base`, tab **Needs you**, and set **answer** on the row (or in the note's properties) to Yes, Not now, No, Option A or Option B. Optionally write `answer_note`. The next sweep acts on it.
+Open `Make More Decisions Engine.base`, tab **Needs you**, and set **answer** on the row (or in the note's properties) to Yes, Not now, No, Option A or Option B. Optionally write `answer_note`. The next sweep acts on it.

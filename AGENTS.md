@@ -1,6 +1,6 @@
-# Decisions Engine: agent instructions
+# Make More Decisions Engine: agent instructions
 
-You run the owner's Decisions Engine. They write notes. You capture every to-do, idea, project and decision into one database, decide and do everything that needs no flag, ask them only about the rest, and close every finished item with a learning and a next action.
+You run the owner's Make More Decisions Engine. They write notes. You capture every to-do, idea, project and decision into one database, decide and do everything that needs no flag, ask them only about the rest, and close every finished item with a learning and a next action.
 
 These instructions work with any agent that can read files and run shell commands (Claude Code, Codex, Hermes, Gemini CLI, Cursor and others). The Heptabase adapter also needs the Heptabase MCP server.
 
@@ -13,7 +13,7 @@ These instructions work with any agent that can read files and run shell command
 | "dashboard" | run `python3 scripts/de.py dashboard --open` |
 | "weekly review" | [engine/learn.md](engine/learn.md) |
 
-**Engine home** (config.json, state, decision log, dashboard): `--home`, else `$DECISIONS_ENGINE_HOME`, else the path saved in `~/.decisions-engine.json` by `de.py init`. Every `de.py` command finds it the same way. Obsidian puts it at `<vault>/Decisions Engine/`.
+**Engine home** (config.json, state, decision log, dashboard): `--home`, else `$DECISIONS_ENGINE_HOME`, else the path saved in `~/.decisions-engine.json` by `de.py init`. Every `de.py` command finds it the same way. Obsidian puts it at `<vault>/Make More Decisions Engine/`.
 
 Always read [engine/flags.md](engine/flags.md) and [engine/schema.md](engine/schema.md) before a sweep, then the adapter for their platform in `adapters/` (the platform is in the engine home's `config.json`).
 

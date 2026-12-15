@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Decisions Engine CLI (Python 3.9+, standard library only).
+"""Make More Decisions Engine CLI (Python 3.9+, standard library only).
 
 Deterministic helpers any agent can call, so no agent has to hand-edit YAML:
 
@@ -561,7 +561,7 @@ def cmd_dashboard(a):
 # ---------------------------------------------------------------- main
 
 def main(argv=None):
-    p = argparse.ArgumentParser(prog="de.py", description="Decisions Engine helpers")
+    p = argparse.ArgumentParser(prog="de.py", description="Make More Decisions Engine helpers")
     p.add_argument("--version", action="version", version=VERSION)
     sub = p.add_subparsers(dest="cmd", required=True)
 
@@ -571,7 +571,7 @@ def main(argv=None):
     x = sp("init", cmd_init, help="set up the engine")
     x.add_argument("platform", choices=["obsidian", "heptabase"])
     x.add_argument("--vault"); x.add_argument("--notes", nargs="*"); x.add_argument("--areas")
-    x.add_argument("--folder", default="Decisions Engine")
+    x.add_argument("--folder", default="Make More Decisions Engine")
     x = sp("new-notes", cmd_new_notes, help="notes changed since the last sweep")
     x.add_argument("--days", type=int, help="also limit to the last N days (first sweep: 7)")
     x = sp("add", cmd_add, help="create an item")
