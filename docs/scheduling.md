@@ -19,7 +19,7 @@ Run it from the repo folder so the agent finds AGENTS.md. Check your agent's doc
 `crontab -e`, then one line (every hour, 7 AM to 10 PM):
 
 ```
-0 7-22 * * * cd /path/to/make-more-decisions-engine && <your agent's one-off command> >> sweep.log 2>&1
+0 7-22 * * * cd /path/to/decisions-engine && <your agent's one-off command> >> sweep.log 2>&1
 ```
 
 The computer has to be awake for a sweep to run. Sweeps cost whatever your agent's model usage costs.

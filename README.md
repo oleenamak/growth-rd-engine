@@ -35,7 +35,7 @@ Any agent that can read files and run shell commands: Claude Code, Codex, Hermes
 
 ## Quick start
 
-1. `git clone https://github.com/oleenamak/make-more-decisions-engine && cd make-more-decisions-engine`
+1. `git clone https://github.com/oleenamak/decisions-engine && cd decisions-engine`
 2. Open your agent in this folder and say: **"set me up"**.
 3. Answer its four questions (your tool, which notes, your areas, how often).
 4. Open the **Needs you** view. Answer with Yes / Not now / No.
