@@ -2,3 +2,9 @@ __pycache__/
 *.pyc
 sweep.log
 .DS_Store
+var/
+.venv/
+*.db
+.pytest_cache/
+.ruff_cache/
+site/

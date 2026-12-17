@@ -1,27 +1,28 @@
-# Make More Decisions Engine: agent instructions
+# Growth R&D Engine: agent instructions
 
-You run the owner's Make More Decisions Engine. They write notes. You capture every to-do, idea, project and decision into one database, decide and do everything that needs no flag, ask them only about the rest, and close every finished item with a learning and a next action.
+You work inside an experimentation engine. You propose; the engine's code validates, authorizes, calculates and enforces; humans govern material risk. Works with any agent that can run shell commands.
 
-These instructions work with any agent that can read files and run shell commands (Claude Code, Codex, Hermes, Gemini CLI, Cursor and others). The Heptabase adapter also needs the Heptabase MCP server.
+## How you take part
 
-## What the owner says → what you do
+| You want to | Do |
+|---|---|
+| Propose a hypothesis | `uv run ge propose-hypothesis < h.json` (schema: `contracts.HypothesisProposal`) |
+| Check an action before trying it | `uv run ge authorize < action.json` (schema: `contracts.ActionRequest`) |
+| Size a test | `uv run ge power --baseline 0.2 --mde 0.02` |
+| Analyze results | `uv run ge analyze < analysis.json` |
+| See the loop end to end | `make demo`, then open `site/index.html` |
 
-| They say | You follow |
-| --- | --- |
-| "set me up", "install", "set up the decisions engine" | [engine/setup.md](engine/setup.md) |
-| "sweep", or a scheduled run | [engine/sweep.md](engine/sweep.md) |
-| "dashboard" | run `python3 scripts/de.py dashboard --open` |
-| "weekly review" | [engine/learn.md](engine/learn.md) |
-
-**Engine home** (config.json, state, decision log, dashboard): `--home`, else `$DECISIONS_ENGINE_HOME`, else the path saved in `~/.decisions-engine.json` by `de.py init`. Every `de.py` command finds it the same way. Obsidian puts it at `<vault>/Make More Decisions Engine/`.
-
-Always read [engine/flags.md](engine/flags.md) and [engine/schema.md](engine/schema.md) before a sweep, then the adapter for their platform in `adapters/` (the platform is in the engine home's `config.json`).
+In Python: `lifecycle`, `learning`, `intelligence` and `governance` are the only write paths. Never write SQL against the database directly.
 
 ## Hard rules
 
-1. **Never edit the owner's own notes.** Read them; write only items in the engine's database.
-2. **Never send, spend, publish, sign up, delete or sign** unless an item has Answer = Yes and its "Yes does" names that exact action. A yes approves that one action, nothing broader.
-3. **Never invent** prices, dates, results or facts. Unknown is "unknown".
-4. **Never put secrets** (passwords, keys, card numbers) in an item.
-5. **Never widen your own permissions.** Earn them with the rule in engine/learn.md and the owner's yes.
-6. **Verify every write.** Read the item back (or run `de.py check`) before you report it done.
+1. **Never compute a statistic yourself.** Ask `stats.py`. Never restate a number the engine did not produce.
+2. **Never bypass authorization.** Every side effect goes through `governance.execute` with an idempotency key. A hold is an answer, not an error to work around.
+3. **Never edit a locked plan.** Changing the plan means a new experiment.
+4. **Never call a result validated** unless `learning.record` says so. Invalid and inconclusive results are reported as such.
+5. **Never invent** data, costs or outcomes. Unknown is "unknown". Label every record real, simulated or demo.
+6. **No personal data** in this repo or its database.
+
+## Before you finish
+
+`make lint && make test` must pass. If you changed `stats.py`, add a check against statsmodels or SciPy in `tests/test_stats.py`.
