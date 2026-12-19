@@ -9,13 +9,14 @@ import datetime as dt
 import html
 import json
 import os
+import time
 from pathlib import Path
 
 from . import db, evals, metrics
 
 E = html.escape
-PAGES = [("index.html", "Overview"), ("experiments.html", "Experiments"), ("decisions.html", "Decisions"),
-         ("learnings.html", "Learnings"), ("agents.html", "Agents")]
+PAGES = [("index.html", "Overview"), ("work.html", "Work"), ("experiments.html", "Experiments"),
+         ("decisions.html", "Decisions"), ("learnings.html", "Learnings"), ("agents.html", "Agents")]
 
 CSS = """
 :root{--fg:#1f2328;--muted:#59636e;--border:#d1d9e0;--bg:#fff;--subtle:#f6f8fa;--accent:#0969da;--green:#1a7f37;
@@ -69,7 +70,7 @@ def pct(x, d=1):
 def page(title, active, body, generated):
     tabs = "".join(f'<a href="{f}" class="{"on" if f == active else ""}">{n}</a>' for f, n in PAGES)
     return f"""<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>{E(title)} · Growth R&amp;D Engine</title><style>{CSS}</style></head><body>
+<title>{E(title)} · Growth R&amp;D Engine</title><meta http-equiv="refresh" content="15"><style>{CSS}</style></head><body>
 <header><div class="wrap"><div class="title"><span class="muted">oleenamak /</span> <b class="repo">growth-rd-engine</b>
 <span class="pill">Growth R&amp;D Engine</span></div><nav>{tabs}</nav></div></header>
 <main><div class="wrap">{body}</div></main>
@@ -159,8 +160,10 @@ def build(con, out_dir="site", labels=("real", "simulated", "demo")) -> list[str
         (out / name).write_text(html_)
         written.append(str(out / name))
 
-    exps = db.rows(con, "select x.*, h.statement, (select outcome_class from analyses a where a.experiment_id = x.id order by"
+    exps = db.rows(con, "select x.*, h.statement, p.title as project_title, c.title as campaign_title,"
+                        " (select outcome_class from analyses a where a.experiment_id = x.id order by"
                         " a.id desc limit 1) as outcome from experiments x join hypotheses h on h.id = x.hypothesis_id"
+                        " left join projects p on p.id = x.project_id left join campaigns c on c.id = x.campaign_id"
                         " order by x.created_at")
 
     # Overview
@@ -206,7 +209,9 @@ with known true effects, so the engine's calls can be checked against the truth.
     for x in exps:
         rows.append(f'<tr data-mode="{x["evidence_mode"]}" data-state="{x["state"]}" data-label="{x["data_label"]}">'
                     f'<td><a href="exp/{x["id"]}.html">{E(x["title"])}</a><div class="muted">{E(x["statement"])}</div></td>'
-                    f'<td>{E(x["evidence_mode"])}</td><td><span class="st">{E(x["state"])}</span></td><td>{cls(x["outcome"])}</td>'
+                    f'<td>{E(x["evidence_mode"])}</td><td><span class="st">{E(x["state"])}</span></td>'
+                    f'<td>{E(x["owner"] or "unassigned")}<div class="muted">{E(x["project_title"] or "")}'
+                    f' · {E(x["campaign_title"] or "")}</div></td><td>{cls(x["outcome"])}</td>'
                     f'<td>{lbl(x["data_label"])}</td></tr>')
         write(f'exp/{x["id"]}.html', experiment_page(con, x, gen))
     sims = db.rows(con, "select * from sim_runs order by id")
@@ -225,7 +230,7 @@ locked preregistration, feasibility, result with intervals, validity checks, lea
 <div class="filters"><select id="fm"><option value="">All modes</option><option>discovery</option><option>validation</option>
 <option>optimization</option></select><select id="fl"><option value="">All labels</option><option>real</option><option>simulated</option>
 <option>demo</option></select></div>
-<table id="t"><tr><th>Experiment</th><th>Evidence mode</th><th>State</th><th>Outcome</th><th>Data</th></tr>{"".join(rows)}</table>
+<table id="t"><tr><th>Experiment</th><th>Evidence mode</th><th>State</th><th>Owner / project</th><th>Outcome</th><th>Data</th></tr>{"".join(rows)}</table>
 <h2>Statistical self-checks</h2><p class="sub">The simulator knows the true effect, so these check the engine itself.</p>
 <table><tr><th>Study</th><th>Runs</th><th>Observed</th><th>Target</th><th>Check</th><th>Note</th><th>Data</th></tr>{sim_rows}</table>
 <script>const f=()=>{{const m=fm.value,l=fl.value;for(const r of t.querySelectorAll('tr[data-mode]'))r.style.display=
@@ -241,7 +246,10 @@ locked preregistration, feasibility, result with intervals, validity checks, lea
                  + " ".join(f"{k[:4]} {v}" for k, v in q["scores"].items()) + "</div>") if q else '<span class="muted">not scored</span>'
         alts = ", ".join(json.loads(d["alternatives_json"] or "[]"))
         link = f'<a href="exp/{d["experiment_id"]}.html">experiment</a>' if d["experiment_id"] else ""
-        drows.append(f'<tr><td>{E(d["subject"])}<div class="muted">{link}</div></td><td>{E(d["recommendation"] or "")}'
+        drows.append(f'<tr><td>{E(d["subject"])}<div class="muted">{link}</div></td>'
+                     f'<td>{E(d["owner"] or d["decided_by"] or "unassigned")}<div class="muted">{E(d["project_id"] or "")}'
+                     f' · {E(d["campaign_id"] or "")}</div></td><td>{E(d["recommendation"] or "")}'
+                     f'<div class="muted">{E(d["rationale"] or "")}</div>'
                      f'<div class="muted">alternatives: {E(alts)}</div></td><td>{qcell}</td><td>{E(d["decision"] or "open")}'
                      f'<div class="muted">{E(d["decided_by"] or "")}</div></td><td>{lbl(d["data_label"])}</td></tr>')
     ex = db.rows(con, "select * from executions order by id")
@@ -255,7 +263,7 @@ locked preregistration, feasibility, result with intervals, validity checks, lea
                     f'<td>{E(e["approved_by"])}</td></tr>' for e in envs)
     body = f"""<h1>Decision registry</h1><p class="sub">Recommendations, alternatives, pre-outcome quality rubric (weakest link,
 minimum 3 on every dimension), resolution and the policy record of every action agents attempted.</p>
-<table><tr><th>Decision</th><th>Recommendation</th><th>Quality (before outcome)</th><th>Resolution</th><th>Data</th></tr>{"".join(drows)}</table>
+<table><tr><th>Decision</th><th>Owner / project</th><th>Recommendation</th><th>Quality (before outcome)</th><th>Resolution</th><th>Data</th></tr>{"".join(drows)}</table>
 <h2>Approval envelopes</h2><p class="sub">A human approves a frame once (scope, budget cap, expiry); the engine enforces it at
 execution time and can revoke it.</p><table><tr><th>Envelope</th><th>Scope</th><th>Spent / cap</th><th>Expires</th><th>Status</th>
 <th>Approved by</th></tr>{erows}</table>
@@ -317,7 +325,80 @@ shown for transparency.</p>
 <h2>Runs and cost</h2><table><tr><th>Agent</th><th>Model · prompt</th><th>Runs</th><th>Tokens</th><th>Cost</th><th>Data</th></tr>{rrows}</table>
 <h2 id="metrics">Metric dictionary</h2><table><tr><th>Metric</th><th>Version</th><th>Definition</th><th>Better</th></tr>{mrows}</table>"""
     write("agents.html", page("Agents", "agents.html", body, gen))
+
+    # Operating work: the Heptabase backlog mirror plus engine-owned records.
+    projects = db.rows(con, "select * from projects order by status, title")
+    campaigns = db.rows(con, "select c.*, p.title as project_title from campaigns c join projects p on p.id=c.project_id"
+                            " order by c.status, c.title")
+    work = db.rows(con, "select w.*, p.title as project_title, c.title as campaign_title from work_items w"
+                        " join projects p on p.id=w.project_id left join campaigns c on c.id=w.campaign_id"
+                        " order by case when lower(w.status) in ('done','complete','completed','cancelled','canceled')"
+                        " then 1 else 0 end, w.updated_at desc")
+    formal_decisions = db.rows(con, "select * from decisions order by case when decided_at is null then 0 else 1 end,"
+                                    " created_at desc")
+    project_rows = "".join(
+        f'<tr><td>{E(r["title"])}<div class="muted mono">{E(r["id"])}</div></td><td>{E(r["owner"])}</td>'
+        f'<td><span class="st">{E(r["status"])}</span></td><td>{E(r["description"] or "")}</td></tr>' for r in projects)
+    campaign_rows = "".join(
+        f'<tr><td>{E(r["title"])}<div class="muted mono">{E(r["id"])}</div></td><td>{E(r["project_title"])}</td>'
+        f'<td>{E(r["owner"])}</td><td><span class="st">{E(r["status"])}</span></td></tr>' for r in campaigns)
+    item_rows = []
+    for r in work:
+        campaign = f' · {E(r["campaign_title"])}' if r["campaign_title"] else ""
+        source = f' · <a href="{E(r["source_ref"])}">source</a>' if (
+            r["source_ref"] and r["source_ref"].startswith("https://")) else ""
+        item_rows.append(
+            f'<tr><td>{E(r["title"])}<div class="muted">{E(r["item_type"])} · {E(r["project_title"])}'
+            f'{campaign}</div></td><td>{E(r["owner"])}</td><td><span class="st">{E(r["status"])}</span>'
+            f'<div class="muted">{E(r["ask"] or "")}</div></td><td>{E(r["next_action"] or "")}</td>'
+            f'<td>{E(r["due_at"] or "")}</td><td>{lbl(r["data_label"])}{source}</td></tr>')
+    item_rows = "".join(item_rows)
+    formal_rows = "".join(
+        f'<tr><td>{E(r["subject"])}<div class="muted">{E(r["kind"])}</div></td>'
+        f'<td>{E(r["owner"] or r["decided_by"] or "unassigned")}</td>'
+        f'<td><span class="st">{"resolved" if r["decided_at"] else "open"}</span></td>'
+        f'<td>{E(r["decision"] or r["recommendation"] or "")}</td>'
+        f'<td>{E(r["project_id"] or "")} · {E(r["campaign_id"] or "")}</td>{"<td>" + lbl(r["data_label"]) + "</td>"}</tr>'
+        for r in formal_decisions)
+    experiment_rows = "".join(
+        f'<tr><td><a href="exp/{E(r["id"])}.html">{E(r["title"])}</a><div class="muted mono">{E(r["id"])}</div></td>'
+        f'<td>{E(r["owner"] or "unassigned")}</td><td><span class="st">{E(r["state"])}</span></td>'
+        f'<td>{E(r["project_title"] or "")} · {E(r["campaign_title"] or "")}</td><td>{lbl(r["data_label"])}</td></tr>'
+        for r in exps)
+    body = f"""<h1>Work registry</h1><p class="sub">Projects, campaigns and the current operating queue. Heptabase remains the
+backlog source; this page is its dashboard mirror alongside engine decisions and experiment records. Updated from the
+SQLite record each time the site rebuilds.</p>
+<h2>Projects</h2><table><tr><th>Project</th><th>Owner</th><th>Status</th><th>Description</th></tr>
+{project_rows or '<tr><td colspan="4" class="muted">No projects synced yet.</td></tr>'}</table>
+<h2>Campaigns</h2><table><tr><th>Campaign</th><th>Project</th><th>Owner</th><th>Status</th></tr>
+{campaign_rows or '<tr><td colspan="4" class="muted">No campaigns registered yet.</td></tr>'}</table>
+<h2>Inbox work items</h2><table><tr><th>Task / decision</th><th>Owner</th><th>Status / ask</th><th>Next action</th><th>Due</th><th>Data</th></tr>
+{item_rows or '<tr><td colspan="6" class="muted">No inbox items synced yet.</td></tr>'}</table>
+<h2>Engine decisions</h2><table><tr><th>Decision</th><th>Owner</th><th>Status</th><th>Choice / recommendation</th><th>Project / campaign</th><th>Data</th></tr>
+{formal_rows or '<tr><td colspan="6" class="muted">No decisions recorded yet.</td></tr>'}</table>
+<h2>Experiments and tests</h2><table><tr><th>Experiment</th><th>Owner</th><th>State</th><th>Project / campaign</th><th>Data</th></tr>
+{experiment_rows or '<tr><td colspan="5" class="muted">No experiments registered yet.</td></tr>'}</table>"""
+    write("work.html", page("Work", "work.html", body, gen))
     return written
+
+
+def watch(con, out_dir="site", interval=1.0) -> None:
+    """Rebuild the dashboard whenever another SQLite connection commits a change."""
+    if interval < 0.25:
+        raise ValueError("watch interval must be at least 0.25 seconds")
+    files = build(con, out_dir)
+    previous = con.execute("pragma data_version").fetchone()[0]
+    print(f"Watching SQLite for changes; dashboard: {files[0]} (+{len(files) - 1} pages)", flush=True)
+    try:
+        while True:
+            time.sleep(interval)
+            current = con.execute("pragma data_version").fetchone()[0]
+            if current != previous:
+                files = build(con, out_dir)
+                previous = current
+                print(f"Dashboard refreshed: {files[0]} (+{len(files) - 1} pages)", flush=True)
+    except KeyboardInterrupt:
+        print("Dashboard watcher stopped.", flush=True)
 
 
 def experiment_page(con, x, gen) -> str:
@@ -366,12 +447,14 @@ def experiment_page(con, x, gen) -> str:
                     f'{" → " + E(e["to_state"]) if e["to_state"] else ""}</td><td class="mono muted">{E((e["detail_json"] or "")[:160])}</td></tr>' for e in ev)
     body = f"""<p><a href="../experiments.html">← Experiments</a></p><h1>{E(x["title"])}</h1>
 <p class="sub">{lbl(x["data_label"])} <span class="st">{E(x["state"])}</span> <span class="st">{E(x["evidence_mode"])}</span>
-<span class="mono">{E(x["id"])}</span></p>
+<span class="mono">{E(x["id"])}</span> · owner {E(x["owner"] or "unassigned")} · {E(x["project_title"] or "no project")}
+{(" · " + E(x["campaign_title"])) if x["campaign_title"] else ""}</p>
 <h2>Preregistration</h2><p>{lock}</p><table>{prow}</table>{fhtml}
 <h2>Results</h2><table><tr><th>Arm</th><th>Assigned</th><th>Conversions</th><th>Source</th></tr>{rrows or '<tr><td colspan=4 class="muted">none</td></tr>'}</table>
 <h2>Analysis</h2>{ahtml}<h2>Learning</h2>{lhtml or '<p class="muted">none yet</p>'}
 <h2>Audit trail</h2><table><tr><th>At (UTC)</th><th>Actor</th><th>Event</th><th>State</th><th>Detail</th></tr>{erows}</table>"""
     return page(x["title"], "experiments.html", body, gen).replace('href="index.html"', 'href="../index.html"').replace(
+        'href="work.html"', 'href="../work.html"').replace(
         'href="experiments.html"', 'href="../experiments.html"').replace('href="decisions.html"', 'href="../decisions.html"').replace(
         'href="learnings.html"', 'href="../learnings.html"').replace('href="agents.html"', 'href="../agents.html"')
 

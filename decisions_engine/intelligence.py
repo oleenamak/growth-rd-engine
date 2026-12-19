@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import json
 
-from . import db
+from . import db, work
 from .contracts import QualityScores, Rubric
 
 WEIGHTS = {"strategic_alignment": 0.20, "commercial_upside": 0.25, "evidence": 0.15,
@@ -72,14 +72,19 @@ def score_decision_quality(con, decision_id: str, scores: QualityScores | dict, 
 
 
 def record_decision(con, subject: str, kind: str, recommendation: str, alternatives: list[str], label: str,
-                    experiment_id: str | None = None, policy_verdict: dict | None = None) -> str:
+                    experiment_id: str | None = None, policy_verdict: dict | None = None,
+                    project_id: str | None = None, campaign_id: str | None = None,
+                    owner: str | None = None, rationale: str | None = None) -> str:
+    project_id = work.ensure_campaign_project(con, project_id, campaign_id)
     did = db.new_id("dec")
     with con:
         con.execute("insert into decisions (id, experiment_id, subject, kind, recommendation, alternatives_json,"
-                    " policy_verdict_json, data_label, created_at) values (?,?,?,?,?,?,?,?,?)",
+                    " policy_verdict_json, data_label, created_at, project_id,campaign_id,owner,rationale)"
+                    " values (?,?,?,?,?,?,?,?,?,?,?,?,?)",
                     (did, experiment_id, subject, kind, recommendation, json.dumps(alternatives),
-                     json.dumps(policy_verdict) if policy_verdict else None, label, db.now()))
-        db.event(con, "agent", "decision", did, "recommended")
+                     json.dumps(policy_verdict) if policy_verdict else None, label, db.now(),
+                     project_id, campaign_id, owner, rationale))
+        db.event(con, owner or "agent", "decision", did, "recommended")
     return did
 
 

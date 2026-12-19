@@ -24,6 +24,15 @@ open site/index.html
 
 `make demo` replays eight weeks of a fictional B2B invoicing app ("Ledgerly"). Outcome data comes from a seeded simulator with a known true effect, so you can check the engine's calls against the truth. Every record is labeled `real`, `simulated` or `demo`; nothing in the demo is a real business result.
 
+For an ongoing local workspace, keep the dashboard watcher running in a terminal:
+
+```bash
+uv run ge --db /path/to/the/active-engine.db watch --out /path/to/site-real
+open /path/to/site-real/index.html
+```
+
+The watcher rebuilds the six dashboard pages after any other process commits to that SQLite database. The page reloads every 15 seconds, so the open dashboard picks up rebuilt files without a manual refresh. Capture a Heptabase Master Inbox batch with `ge sync-inbox`; create experiments and decisions through the CLI or supported lifecycle functions. See [docs/OPERATIONS.md](docs/OPERATIONS.md) for the Hermes workflow and JSON contracts. The Heptabase connector itself does not run inside this local app: an agent must pass changed Master Inbox records to `ge sync-inbox`.
+
 ## What the demo shows
 
 | Step | What happens | Where the code decides |
@@ -79,7 +88,8 @@ Autonomy is earned from the lower bound of accuracy, per decision type. One seve
 | Opportunity score, value of information, pre-outcome decision quality | built, tested; weights uncalibrated |
 | Learning records, belief registry, adaptive next hypothesis, provenance | built, tested |
 | Agent eval with ground truth, autonomy gating | built, tested on simulated cases |
-| Versioned metric dictionary, 5-page static dashboard | built, tested |
+| Versioned metric dictionary, 6-page static dashboard and SQLite watcher | built |
+| Project/campaign registry, owned experiments and Heptabase work-item mirror | built; requires the Hermes sync step documented in docs/OPERATIONS.md |
 | Real experiments | **planned**: none closed yet. Commercial impact shows "not measured" until one does |
 | Human time saved | **planned**: needs a measured manual baseline |
 | CI (GitHub Actions) | config written, not yet run |
@@ -97,11 +107,12 @@ decisions_engine/
   intelligence.py  opportunity score, VOI, decision quality
   evals.py         ground-truth agent evaluation, autonomy levels
   metrics.py       versioned metric dictionary
+  work.py          projects, campaigns, owned inbox-work mirror
   sim.py           A/A, power, SRM and peeking simulations
   site.py          static dashboard
   demo.py          the end-to-end run
   cli.py           `ge` command
-docs/              ARCHITECTURE, METHODS, METRICS, case study, walkthrough
+docs/              ARCHITECTURE, OPERATIONS, METHODS, METRICS, case study, walkthrough
 ```
 
 Deliberately not built: multi-tenancy, a warehouse, Kubernetes, microservices, a feature-flag platform. SQLite keeps it one command to run; the SQL is portable to Postgres.
