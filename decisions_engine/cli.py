@@ -3,6 +3,7 @@
   ge demo                      rebuild var/demo.db with the end-to-end run, then the dashboard
   ge site [--db PATH]          write the static dashboard to site/
   ge watch [--db PATH]         keep the dashboard current as the database changes
+  ge app [--db PATH]           open the local workspace: capture work and view the live dashboard
   ge sim                       run the statistical self-checks (A/A, power, SRM curve, peeking)
   ge power --baseline 0.2 --mde 0.02 [--method pooled]
   ge analyze < analysis.json   {"plan": {...}, "control": [k, n], "treatment": [k, n]}
@@ -20,7 +21,7 @@ import argparse
 import json
 import sys
 
-from . import db, demo, evals, governance, intelligence, lifecycle, metrics, sim, site, stats, work
+from . import app, db, demo, evals, governance, intelligence, lifecycle, metrics, sim, site, stats, work
 
 
 def _out(x):
@@ -43,6 +44,9 @@ def main(argv=None):
     s = sp.add_parser("watch")
     s.add_argument("--out", default="site")
     s.add_argument("--interval", type=float, default=1.0)
+    s = sp.add_parser("app", help="run the local browser workspace")
+    s.add_argument("--host", default="127.0.0.1")
+    s.add_argument("--port", type=int, default=8765)
     sp.add_parser("sim")
     s = sp.add_parser("power")
     s.add_argument("--baseline", type=float, required=True)
@@ -71,6 +75,8 @@ def main(argv=None):
         print(f"{len(files)} pages in {a.out}/")
     elif a.cmd == "watch":
         site.watch(db.connect(a.db), a.out, a.interval)
+    elif a.cmd == "app":
+        app.serve(a.db, a.host, a.port)
     elif a.cmd == "sim":
         con = db.connect(a.db)
         _out(sim.run_all(con))

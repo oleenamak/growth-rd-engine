@@ -1,37 +1,36 @@
 # Growth R&D Engine: agent instructions
 
-You work inside an experimentation engine. You propose; the engine's code validates, authorizes, calculates and enforces; humans govern material risk. Works with any agent that can run shell commands.
+Use this engine for CBO and other personal projects. GitHub is the code and change-history home. The selected SQLite database is the operating system of record. Do not create parallel task/experiment trackers in Heptabase, Markdown, or GitHub issues unless an explicit sync has been built and its source of truth is documented.
 
 ## How you take part
 
-| You want to | Do |
+| Need | Do |
 |---|---|
-| Propose a hypothesis | `uv run ge propose-hypothesis < h.json` (schema: `contracts.HypothesisProposal`) |
-| Check an action before trying it | `uv run ge authorize < action.json` (schema: `contracts.ActionRequest`) |
+| Open the browser workspace | `uv run ge --db /path/to/engine.db app` |
+| Propose a hypothesis | `uv run ge --db /path/to/engine.db propose-hypothesis < hypothesis.json` |
+| Check an action before proposing it | `uv run ge --db /path/to/engine.db authorize < action.json` |
 | Size a test | `uv run ge power --baseline 0.2 --mde 0.02` |
 | Analyze results | `uv run ge analyze < analysis.json` |
-| See the loop end to end | `make demo`, then open `site/index.html` |
-| Mirror changed Heptabase Master Inbox items | `uv run ge --db /path/to/active.db sync-inbox < safe-inbox.json` |
-| Register a real experiment | `uv run ge --db /path/to/active.db create-experiment < experiment.json` |
-| Record a material decision | `uv run ge --db /path/to/active.db record-decision < decision.json` |
-| Keep the dashboard current while working | `uv run ge --db /path/to/active.db watch --out /path/to/site` |
+| See the seeded example | `make demo`, then open `site/index.html` |
+| Register a real experiment | `uv run ge --db /path/to/engine.db create-experiment < experiment.json` |
+| Record a material decision | `uv run ge --db /path/to/engine.db record-decision < decision.json` |
+| Keep a standalone dashboard current | `uv run ge --db /path/to/engine.db watch --out /path/to/site` |
 
-In Python, write through `work`, `lifecycle`, `learning`, `intelligence` and `governance`. Never write SQL against the database directly.
-
-Follow [docs/OPERATIONS.md](docs/OPERATIONS.md) and the Heptabase Growth Operating Structure. Heptabase is canonical for the operating backlog and ownership; the engine database is canonical for experiment execution and evidence. The local app has no direct Heptabase API connection: after each task or decision change in Heptabase, mirror the safe fields through `ge sync-inbox` in the same work session. The mirror is idempotent and does not delete records.
+Read [docs/OPERATIONS.md](docs/OPERATIONS.md) before operating on real work. Use `work`, `lifecycle`, `learning`, `intelligence` and `governance` interfaces. Never write SQL against the database directly.
 
 ## Hard rules
 
-1. **Never compute a statistic yourself.** Ask `stats.py`. Never restate a number the engine did not produce.
-2. **Never bypass authorization.** Every side effect goes through `governance.execute` with an idempotency key. A hold is an answer, not an error to work around.
-3. **Never edit a locked plan.** Changing the plan means a new experiment.
-4. **Never call a result validated** unless `learning.record` says so. Invalid and inconclusive results are reported as such.
-5. **Never invent** data, costs or outcomes. Unknown is "unknown". Label every record real, simulated or demo.
-6. **No personal data** in this repo or its database.
-7. **Every real task, material decision and experiment has one accountable owner and a project ID.** Campaign ID is required when applicable. Never use the same fake ID for multiple records.
-8. **Do not call the dashboard live-synced.** It refreshes from SQLite; Heptabase changes appear only after the Hermes mirror command runs. Keep the watcher running during active work or explicitly rebuild the site.
-9. **Do not log a stopped pre-launch idea as a failed experiment.** Record the strategic stop as a decision; create no experiment, run, result or learning unless the test actually began.
+1. Never compute a statistic yourself. Use `stats.py`; never restate a number the engine did not produce.
+2. Never bypass authorization. Every side effect goes through `governance.execute` with a unique idempotency key. A hold is not an error to work around.
+3. A routing `allow` is not proof of execution. Recheck authorization at execution and log the resulting side effect.
+4. Never edit a locked plan. A material design change needs a new experiment.
+5. Never call a result validated unless `learning.record` says so. Invalid and inconclusive results stay labeled as such.
+6. Never invent data, costs, owners or outcomes. Unknown is “unknown”. Label records real, simulated or demo.
+7. Every real task, material decision and experiment has one accountable owner and project ID. Include an initiative ID when applicable.
+8. The browser form can create records and route checks; it cannot launch tests, spend money, publish, or send messages.
+9. Do not call a pre-launch strategic stop a failed experiment. Record the choice as a decision and do not create run/results/learning for a test that never began.
+10. Runtime databases and generated dashboards are local private data. Never commit them, credentials, customer/prospect records, or sensitive personal data to this public code repository.
 
-## Before you finish
+## Before finishing code changes
 
-`make lint && make test` must pass. If you changed `stats.py`, add a check against statsmodels or SciPy in `tests/test_stats.py`.
+Run `make lint && make test`. If you changed `stats.py`, add an independent statsmodels/SciPy check in `tests/test_stats.py`.
