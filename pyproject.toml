@@ -44,3 +44,4 @@ ignore = ["E731", "E741", "E402"]
 
 [tool.ruff.lint.per-file-ignores]
 "decisions_engine/site.py" = ["E501"]  # inline HTML/CSS templates read better unwrapped
+"decisions_engine/app.py" = ["E501"]  # inline browser workspace templates
