@@ -3,7 +3,7 @@
   ge demo                      rebuild var/demo.db with the end-to-end run, then the dashboard
   ge site [--db PATH]          write the static dashboard to site/
   ge watch [--db PATH]         keep the dashboard current as the database changes
-  ge app [--db PATH]           open the local workspace: capture work and view the live dashboard
+  ge app [--db PATH]           open the local read-only, live dashboard
   ge sim                       run the statistical self-checks (A/A, power, SRM curve, peeking)
   ge power --baseline 0.2 --mde 0.02 [--method pooled]
   ge analyze < analysis.json   {"plan": {...}, "control": [k, n], "treatment": [k, n]}
@@ -91,7 +91,7 @@ def main(argv=None):
         x = json.load(sys.stdin)
         con = db.connect(a.db)
         _out({"id": lifecycle.propose_hypothesis(con, x, x.get("run", {}).get("agent", "agent"),
-                                                 x.pop("data_label", "demo"))})
+                                                 x.pop("data_label", "real"))})
         _refresh(con)
     elif a.cmd == "create-experiment":
         x = json.load(sys.stdin)

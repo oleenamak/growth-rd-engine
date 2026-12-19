@@ -1,4 +1,4 @@
-"""Static, project-first portfolio dashboard generated from the database. Five pages + one per experiment.
+"""Static, GitHub-inspired dashboard generated from the database. Five pages + one page per experiment.
 
 Every number is computed from records (metrics.py); every aggregate links to the records behind it.
 Data labels (real / simulated / demo) are shown on every record and filterable.
@@ -15,19 +15,41 @@ from pathlib import Path
 from . import db, evals, metrics
 
 E = html.escape
-PAGES = [("index.html", "Overview"), ("work.html", "Work"), ("experiments.html", "Experiments"),
-         ("decisions.html", "Decisions"), ("learnings.html", "Learnings"), ("agents.html", "Agents")]
+PAGES = [("index.html", "Overview"), ("experiments.html", "Experiments"), ("decisions.html", "Decisions"),
+         ("learnings.html", "Learnings"), ("agents.html", "Agents")]
 
 CSS = """
-:root{--fg:#172b25;--muted:#64736d;--border:#dce5df;--bg:#f3f6f3;--panel:#fff;--subtle:#e9efeb;--accent:#d94b38;--green:#247553;--red:#b93838;--amber:#a96820;--purple:#6655a4}
-*{box-sizing:border-box}body{margin:0;font:15px/1.55 Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:var(--fg);background:var(--bg)}a{color:var(--green);text-decoration:none}a:hover{text-decoration:underline}
-header{border-bottom:1px solid var(--border);background:#173b31;color:#f8faf7}.wrap{max-width:1180px;margin:0 auto;padding:0 24px}.title{display:flex;align-items:center;gap:8px;padding:16px 0 8px;font-size:18px}.title b{font-weight:700}.title .repo{color:#ffb25b}.title .muted{color:#c4d4ca!important}.pill{border:1px solid #6e8b7e;border-radius:2em;padding:0 9px;font-size:12px;color:#e4eee8;background:#244c40}nav{display:flex;gap:4px}nav a{padding:8px 14px;color:#e4eee8;border-bottom:2px solid transparent;font-size:14px}nav a.on{border-color:#ff765d;font-weight:700}nav a:hover{text-decoration:none;background:#244c40;border-radius:6px 6px 0 0}
-main{padding:28px 0 64px}h2{font-size:17px;margin:30px 0 12px;font-weight:700;letter-spacing:-.01em}h1{font-size:30px;letter-spacing:-.03em;margin:0 0 6px}.sub{color:var(--muted);margin:0 0 18px}.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}@media(max-width:900px){.grid{grid-template-columns:repeat(2,1fr)}}
-.card{border:1px solid var(--border);border-radius:12px;padding:15px 17px;background:var(--panel);box-shadow:0 2px 6px #173b3109}.card .k{color:var(--muted);font-size:12px}.card .v{font-size:24px;font-weight:700;margin:3px 0;color:var(--fg)}.card .n{color:var(--muted);font-size:12px}.card.north{border-color:#72a58c;box-shadow:inset 4px 0 0 var(--green),0 2px 6px #173b3109}
-table{width:100%;border-collapse:collapse;border:1px solid var(--border);border-radius:10px;overflow:hidden;background:#fff}th,td{text-align:left;padding:10px 12px;border-top:1px solid var(--border);vertical-align:top;font-size:13px}th{background:var(--subtle);font-weight:700;border-top:0;color:#445a50}
-.lbl{display:inline-block;font-size:11px;font-weight:700;border-radius:2em;padding:1px 8px;border:1px solid}.lbl.real{color:var(--green);border-color:#78b797;background:#e7f4ec}.lbl.simulated{color:var(--purple);border-color:#b4a7de;background:#f1edfa}.lbl.demo{color:var(--muted);border-color:var(--border);background:var(--subtle)}.st{font-size:12px;border-radius:2em;padding:2px 9px;background:#edf2ee;border:1px solid var(--border)}
-.c-positive{color:var(--green);font-weight:700}.c-negative{color:var(--red);font-weight:700}.c-neutral{color:var(--accent);font-weight:700}.c-inconclusive{color:var(--amber);font-weight:700}.c-invalid{color:var(--red);font-weight:700;text-decoration:underline dotted}.muted{color:var(--muted)}.mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px}.filters{display:flex;gap:8px;margin:0 0 10px}.filters select{font:inherit;padding:6px 8px;border:1px solid var(--border);border-radius:6px;background:#fff}.note{border:1px solid #dfb26f;border-left:4px solid #d88935;background:#fff5e8;padding:12px 15px;border-radius:8px;margin:12px 0}.two{display:grid;grid-template-columns:1fr 1fr;gap:16px}@media(max-width:900px){.two{grid-template-columns:1fr}}footer{border-top:1px solid var(--border);color:var(--muted);font-size:12px;padding:16px 0}
-.hero{background:#173b31;color:#f7faf6;border-radius:18px;padding:28px 32px;margin-bottom:20px;display:flex;justify-content:space-between;gap:24px;align-items:end}.hero h1{font:500 38px/1.08 Georgia,serif;max-width:650px;margin:10px 0}.hero p{color:#c8d7ce;max-width:600px;margin:0}.eyebrow{text-transform:uppercase;letter-spacing:.13em;font-size:11px;color:#ffb25b;font-weight:700}.action{display:inline-block;border-radius:999px;padding:11px 17px;background:#e25a43;color:#fff;font-weight:700;white-space:nowrap}.action:hover{background:#c64b38;text-decoration:none}.workflow{display:grid;grid-template-columns:repeat(4,1fr);gap:0;border:1px solid var(--border);border-radius:12px;overflow:hidden;background:white}.workflow a{padding:13px 16px;color:var(--fg);font-size:13px;border-right:1px solid var(--border)}.workflow a:last-child{border-right:0}.workflow b{display:block;color:var(--green);font-size:11px;letter-spacing:.07em;text-transform:uppercase}.metrics-row{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:18px 0}.metric-tile{padding:16px 18px;background:#fff;border:1px solid var(--border);border-radius:12px}.metric-tile strong{font-size:27px;display:block}.metric-tile span{font-size:12px;color:var(--muted)}.section-head{display:flex;align-items:baseline;justify-content:space-between;margin:26px 0 10px}.section-head h2{margin:0}.section-head a{font-size:13px;font-weight:650}.project-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}.project-card{padding:16px;background:white;border:1px solid var(--border);border-radius:12px}.project-card h3{margin:0 0 4px;font-size:16px}.project-card p{font-size:13px;color:var(--muted);margin:0 0 12px}.project-card .project-meta{display:flex;gap:8px;flex-wrap:wrap}.feed{display:grid;gap:8px}.feed-item{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;padding:12px 14px;border:1px solid var(--border);background:#fff;border-radius:10px}.feed-item p{margin:3px 0 0;font-size:12px;color:var(--muted)}.empty{padding:20px;border:1px dashed #a9bbb0;border-radius:12px;background:#fbfdfb;color:var(--muted);font-size:13px}.attention{border-left:3px solid var(--accent)}@media(max-width:800px){.hero{display:block}.hero .action{margin-top:18px}.workflow{grid-template-columns:repeat(2,1fr)}.workflow a:nth-child(2){border-right:0}.metrics-row{grid-template-columns:repeat(2,1fr)}.project-grid{grid-template-columns:1fr}}
+:root{--fg:#1f2328;--muted:#59636e;--border:#d1d9e0;--bg:#fff;--subtle:#f6f8fa;--accent:#0969da;--green:#1a7f37;
+--red:#d1242f;--amber:#9a6700;--purple:#8250df}
+*{box-sizing:border-box}body{margin:0;font:14px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI","Noto Sans",Helvetica,Arial,sans-serif;
+color:var(--fg);background:var(--bg)}a{color:var(--accent);text-decoration:none}a:hover{text-decoration:underline}
+header{border-bottom:1px solid var(--border);background:var(--subtle)}
+.wrap{max-width:1180px;margin:0 auto;padding:0 24px}
+.title{display:flex;align-items:center;gap:8px;padding:16px 0 8px;font-size:20px}
+.title b{font-weight:600}.title .repo{color:var(--accent)}
+.pill{border:1px solid var(--border);border-radius:2em;padding:0 8px;font-size:12px;color:var(--muted);background:#fff}
+nav{display:flex;gap:4px}nav a{padding:8px 14px;color:var(--fg);border-bottom:2px solid transparent;font-size:14px}
+nav a.on{border-color:#fd8c73;font-weight:600}nav a:hover{text-decoration:none;background:#eaeef2;border-radius:6px 6px 0 0}
+main{padding:24px 0 64px}h2{font-size:16px;margin:28px 0 10px;font-weight:600}h1{font-size:22px;margin:0 0 4px}
+.sub{color:var(--muted);margin:0 0 16px}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}@media(max-width:900px){.grid{grid-template-columns:repeat(2,1fr)}}
+.card{border:1px solid var(--border);border-radius:6px;padding:12px 14px;background:#fff}
+.card .k{color:var(--muted);font-size:12px}.card .v{font-size:22px;font-weight:600;margin:2px 0}
+.card .n{color:var(--muted);font-size:12px}.card.north{border-color:var(--green);box-shadow:inset 3px 0 0 var(--green)}
+table{width:100%;border-collapse:collapse;border:1px solid var(--border);border-radius:6px;overflow:hidden}
+th,td{text-align:left;padding:8px 10px;border-top:1px solid var(--border);vertical-align:top;font-size:13px}
+th{background:var(--subtle);font-weight:600;border-top:0;color:var(--muted)}
+.lbl{display:inline-block;font-size:11px;font-weight:600;border-radius:2em;padding:0 7px;border:1px solid}
+.lbl.real{color:var(--green);border-color:#4ac26b66;background:#dafbe1}.lbl.simulated{color:var(--purple);border-color:#c297ff66;background:#fbefff}
+.lbl.demo{color:var(--muted);border-color:var(--border);background:var(--subtle)}
+.st{font-size:12px;border-radius:2em;padding:1px 8px;background:var(--subtle);border:1px solid var(--border)}
+.c-positive{color:var(--green);font-weight:600}.c-negative{color:var(--red);font-weight:600}.c-neutral{color:var(--accent);font-weight:600}
+.c-inconclusive{color:var(--amber);font-weight:600}.c-invalid{color:var(--red);font-weight:600;text-decoration:underline dotted}
+.muted{color:var(--muted)}.mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px}
+.filters{display:flex;gap:8px;margin:0 0 10px}.filters select{font:inherit;padding:4px 8px;border:1px solid var(--border);border-radius:6px;background:#fff}
+.note{border:1px solid var(--border);border-left:3px solid var(--accent);background:var(--subtle);padding:10px 12px;border-radius:6px;margin:12px 0}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:16px}@media(max-width:900px){.two{grid-template-columns:1fr}}
+footer{border-top:1px solid var(--border);color:var(--muted);font-size:12px;padding:16px 0}
 """
 
 LEVELS = ["#ebedf0", "#9be9a8", "#40c463", "#30a14e", "#216e39"]
@@ -49,8 +71,8 @@ def page(title, active, body, generated):
     tabs = "".join(f'<a href="{f}" class="{"on" if f == active else ""}">{n}</a>' for f, n in PAGES)
     return f"""<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{E(title)} · Growth R&amp;D Engine</title><meta http-equiv="refresh" content="15"><style>{CSS}</style></head><body>
-<header><div class="wrap"><div class="title"><b class="repo">Growth R&amp;D</b>
-<span class="pill">Personal project engine</span></div><nav>{tabs}</nav></div></header>
+<header><div class="wrap"><div class="title"><span class="muted">oleenamak /</span> <b class="repo">growth-rd-engine</b>
+<span class="pill">Growth R&amp;D Engine</span></div><nav>{tabs}</nav></div></header>
 <main><div class="wrap">{body}</div></main>
 <footer><div class="wrap">Generated {E(generated)} from the engine database. Every number is computed from records; labels:
 {lbl('real')} measured, {lbl('simulated')} seeded simulator with a known true effect, {lbl('demo')} fictional narrative
@@ -131,8 +153,13 @@ def build(con, out_dir="site", labels=("real", "simulated", "demo")) -> list[str
     out = Path(out_dir)
     (out / "exp").mkdir(parents=True, exist_ok=True)
     gen = db.utcnow().strftime("%Y-%m-%d %H:%M UTC")
-    portfolio_metrics = metrics.compute(con, labels)
+    m = metrics.compute(con, labels)
     written = []
+    note_text = ("Capture initiatives, hypotheses and experiment plans in Heptabase or through your AI agent. The agent writes "
+                 "approved records into this engine; this dashboard reads the real project database. Demo and simulated records "
+                 "are excluded here." if tuple(labels) == ("real",) else
+                 "This view includes selected demo/simulated records for engine evaluation. Those records are labeled; they are "
+                 "not real business results. The personal live app filters to real project records.")
 
     def write(name, html_):
         (out / name).write_text(html_)
@@ -143,50 +170,41 @@ def build(con, out_dir="site", labels=("real", "simulated", "demo")) -> list[str
                         " a.id desc limit 1) as outcome from experiments x join hypotheses h on h.id = x.hypothesis_id"
                         " left join projects p on p.id = x.project_id left join campaigns c on c.id = x.campaign_id"
                         " order by x.created_at")
-    label_sql = ",".join(f"'{x}'" for x in labels if x in ("real", "simulated", "demo")) or "'real'"
-    signals = db.rows(con, "select s.*, p.title as project_title from signals s left join projects p on p.id=s.project_id"
-                           f" where s.data_label in ({label_sql}) order by s.observed_at desc limit 12")
-    opportunities = db.rows(con, "select o.*, p.title as project_title from opportunities o left join projects p on p.id=o.project_id"
-                                 f" where o.data_label in ({label_sql}) order by o.created_at desc limit 12")
 
-    # Portfolio overview: orient around the user's work and the next move, not legacy decision analytics.
-    project_rows = db.rows(con, f"select p.*, (select count(*) from experiments x where x.project_id=p.id and x.data_label in ({label_sql})) as experiment_count,"
-                           f" (select count(*) from signals s where s.project_id=p.id and s.status='new' and s.data_label in ({label_sql})) as signal_count,"
-                           f" (select count(*) from opportunities o where o.project_id=p.id and o.status='prioritized' and o.data_label in ({label_sql})) as opportunity_count"
-                           f" from projects p where p.status not in ('completed','archived') order by p.updated_at desc")
-    visible_experiments = [x for x in exps if x["data_label"] in labels]
-    real_decisions = db.rows(con, f"select * from decisions where data_label in ({label_sql}) order by case when decided_at is null then 0 else 1 end, created_at desc limit 8")
-    real_learnings = db.rows(con, f"select l.*,x.title as experiment_title from learnings l left join experiments x on x.id=l.experiment_id where l.data_label in ({label_sql}) order by l.created_at desc limit 5")
-    open_decisions = sum(1 for d in real_decisions if not d["decided_at"])
-    live_experiments = [x for x in visible_experiments if x["state"] in ("running", "blocked", "proposed", "validated", "completed")]
-    metric_tiles = f"""<div class="metrics-row">
-<div class="metric-tile"><strong>{len(project_rows)}</strong><span>Active projects</span></div>
-<div class="metric-tile"><strong>{sum(1 for s in signals if s['status']=='new')}</strong><span>Signals to review</span></div>
-<div class="metric-tile"><strong>{sum(1 for o in opportunities if o['status']=='prioritized')}</strong><span>Prioritized opportunities</span></div>
-<div class="metric-tile"><strong>{E(portfolio_metrics['learning_velocity']['display'])}</strong><span>Learning velocity · validated learnings per week</span></div>
-</div>"""
-    project_cards = "".join(f'''<article class="project-card"><h3>{E(p["title"])}</h3><p>{E(p["description"] or "Personal project")}</p>
-<div class="project-meta"><span class="st">{E(p["status"])}</span><span class="st">{p["signal_count"]} signals</span><span class="st">{p["opportunity_count"]} opportunities</span><span class="st">{p["experiment_count"]} experiments</span></div>
-<p>Owner · {E(p["owner"])}</p></article>''' for p in project_rows)
-    signal_feed = "".join(f'<div class="feed-item"><div><b>{E(s["title"])}</b><p>{E(s["source"] or "No source noted")} · {E(s["project_title"] or "Unassigned project")} · {E(s["owner"] or "Unassigned")}</p></div><span class="st">{E(s["status"])}</span></div>' for s in signals[:6])
-    opportunity_feed = "".join(f'<div class="feed-item"><div><b>{E(o["title"])}</b><p>{E(o["decision_question"] or "Decision question not recorded")} · {E(o["project_title"] or "Unassigned project")}</p></div><span class="st">{o["opportunity_score"]:.0f} / 100</span></div>' for o in opportunities[:6])
-    experiment_feed = "".join(f'<div class="feed-item"><div><b><a href="exp/{E(x["id"])}.html">{E(x["title"])}</a></b><p>{E(x["project_title"] or "No project")} · {E(x["owner"] or "Unassigned")} · {E(x["evidence_mode"])}</p></div><span class="st">{E(x["state"])}</span></div>' for x in live_experiments[:8])
-    decision_feed = "".join(f'<div class="feed-item attention"><div><b>{E(d["subject"])}</b><p>{E(d["project_id"] or "Project not linked")} · {E(d["owner"] or "Unassigned")}</p></div><span class="st">{"Open" if not d["decided_at"] else E(d["decision"] or "Resolved")}</span></div>' for d in real_decisions[:6])
-    learning_feed = "".join(f'<div class="feed-item"><div><b>{E(l["conclusion"])}</b><p>{E(l["experiment_title"] or "Experiment")} · {E(l["outcome_class"] or "unclassified")}</p></div><span class="st">{"Validated" if l["validated"] else "Directional"}</span></div>' for l in real_learnings)
-    body = f"""<section class="hero"><div><div class="eyebrow">Your growth R&amp;D portfolio</div><h1>Make the next bet easier to see.</h1>
-<p>Signals become opportunities. Opportunities become experiments. Experiments create evidence for the next decision.</p></div>
-<a class="action" href="../#capture">＋ Capture a signal</a></section>
-<div class="workflow"><a href="../#capture"><b>01 · Observe</b>Capture signal</a><a href="../#prioritize"><b>02 · Prioritize</b>Score opportunity</a><a href="../#design"><b>03 · Test</b>Design &amp; authorize</a><a href="../#learn"><b>04 · Learn</b>Evaluate &amp; decide</a></div>
-{metric_tiles}
-<div class="section-head"><h2>Projects</h2><a href="work.html">All project records →</a></div>
-<div class="project-grid">{project_cards or '<div class="empty">No active projects yet. Start by creating a project in the workspace, then capture its first signal.</div>'}</div>
-<div class="section-head"><h2>Experiments in motion</h2><a href="experiments.html">Experiment registry →</a></div>
-<div class="feed">{experiment_feed or '<div class="empty">No experiments yet. Qualify an opportunity, then create a discovery, validation, or optimization test.</div>'}</div>
-<div class="two"><div><div class="section-head"><h2>Signals to look at</h2><a href="../#capture">Capture another →</a></div><div class="feed">{signal_feed or '<div class="empty">No captured signals. Start with a customer observation, market change, or idea.</div>'}</div>
-<div class="section-head"><h2>Prioritized opportunities</h2></div><div class="feed">{opportunity_feed or '<div class="empty">No qualified opportunities yet. Score signals against upside, alignment, learning, evidence, speed, and effort.</div>'}</div></div>
-<div><div class="section-head"><h2>Decisions needing an owner</h2><a href="decisions.html">Decision log →</a></div><div class="feed">{decision_feed or '<div class="empty">No decisions have been logged yet.</div>'}</div>
-<div class="section-head"><h2>Latest learnings</h2><a href="learnings.html">Learning log →</a></div><div class="feed">{learning_feed or '<div class="empty">No experiment learnings yet. Record what the evidence changed and what remains uncertain.</div>'}</div></div></div>
-<p class="sub">{open_decisions} open decisions in the records shown above · local SQLite source of truth · dashboard refreshes from current records.</p>"""
+    # Overview
+    def card(key, north=False, href=None):
+        r = m[key]
+        n = f'n = {r.get("n", 0)}' + (f' · 95% CI {pct(r["ci95"][0], 0)}–{pct(r["ci95"][1], 0)}' if r.get("ci95") else "")
+        body = (f'<div class="card{" north" if north else ""}"><div class="k">{E(r["name"])} · v{r["version"]}</div>'
+                f'<div class="v">{E(r["display"])}</div><div class="n">{E(n)} · {E(r["window"])}</div></div>')
+        return f'<a href="{href}" style="color:inherit;text-decoration:none">{body}</a>' if href else body
+
+    dist = metrics.outcome_distribution(con, labels)
+    order = ["positive", "negative", "neutral", "inconclusive", "invalid", "interim"]
+    tot = sum(dist.values()) or 1
+    dist_rows = "".join(f'<tr><td>{cls(c if c != "interim" else None)}</td><td>{dist.get(c, 0)}</td>'
+                        f'<td><div style="background:#40c463;height:8px;width:{100 * dist.get(c, 0) / tot:.0f}%"></div></td></tr>'
+                        for c in order if dist.get(c))
+    cost = m["cost_per_learning"]
+    body = f"""<h1>Growth R&amp;D Engine</h1>
+<p class="sub">An experimentation engine optimized for decision and learning velocity: agents propose, deterministic code
+validates, authorizes and computes, humans govern material risk.</p>
+<div class="note">{E(note_text)}</div>
+<h2>Velocity, paired with quality</h2>
+<div class="grid">{card('learning_velocity', True, 'learnings.html')}{card('decision_throughput', href='decisions.html')}
+{card('decision_latency', href='decisions.html')}{card('idea_to_launch', href='experiments.html')}
+{card('learning_rate', href='experiments.html')}{card('decision_quality', href='decisions.html')}
+{card('autonomy', href='agents.html')}{card('reliability', href='agents.html')}</div>
+<h2>Decision activity</h2>{heatmap(metrics.daily_decisions(con, labels), db.utcnow().date())}
+<div class="two" style="margin-top:16px">{throughput_chart(metrics.weekly_throughput_vs_reliability(con))}
+<div class="card"><div class="k">Experiment outcomes (latest analysis each) · <a href="experiments.html">all experiments</a></div>
+<table style="border:0;margin-top:6px">{dist_rows}</table></div></div>
+<h2>Cost and impact</h2><div class="grid">
+<div class="card"><div class="k">{E(cost['name'])}</div><div class="v">{E(cost['display'])}</div><div class="n">{E(cost['definition'])}</div></div>
+<div class="card"><div class="k">{E(m['commercial_impact']['name'])}</div><div class="v" style="font-size:14px">{E(m['commercial_impact']['display'])}</div></div>
+<div class="card"><div class="k">{E(m['human_time_saved']['name'])}</div><div class="v" style="font-size:14px">{E(m['human_time_saved']['display'])}</div></div>
+<div class="card"><div class="k">Metric dictionary</div><div class="n">{len(metrics.METRICS)} versioned metrics with definitions on the
+<a href="agents.html#metrics">Agents page</a> and in docs/METRICS.md</div></div></div>"""
     write("index.html", page("Overview", "index.html", body, gen))
 
     # Experiments + detail pages
@@ -393,6 +411,7 @@ def experiment_page(con, x, gen) -> str:
     an = db.one(con, "select * from analyses where experiment_id = ? order by id desc limit 1", x["id"])
     a = json.loads(an["analysis_json"]) if an else None
     res = db.rows(con, "select * from results where experiment_id = ? order by arm", x["id"])
+    observations = db.rows(con, "select * from experiment_observations where experiment_id = ? order by created_at", x["id"])
     lrn = db.rows(con, "select * from learnings where experiment_id = ?", x["id"])
     ev = db.rows(con, "select * from events where entity_id = ? order by id", x["id"])
     keys = ["hypothesis", "mechanism", "population", "assignment_unit", "control", "treatment", "primary_metric", "baseline",
@@ -425,6 +444,8 @@ def experiment_page(con, x, gen) -> str:
                 + "</table>")
         ahtml = "".join(parts)
     rrows = "".join(f'<tr><td>{E(r["arm"])}</td><td>{r["assigned"]:,}</td><td>{r["conversions"]:,}</td><td class="muted">{E(r["source"] or "")}</td></tr>' for r in res)
+    orows = "".join(f'<tr><td>{E(o["method"])}</td><td>{E(o["summary"])}</td><td>{E(str(o["sample_size"] if o["sample_size"] is not None else "—"))}</td>'
+                     f'<td>{E(str(o["positive_count"] if o["positive_count"] is not None else "—"))}</td><td>{E(o["source"])}</td></tr>' for o in observations)
     lhtml = "".join(f'<div class="note"><b>{"Validated" if l["validated"] else E(l["kind"]).capitalize()} learning:</b> {E(l["conclusion"])}'
                     f'<br><span class="muted">Expected {E(l["expected"] or "")} · actual {E(l["actual"] or "")} · uncertainty: '
                     f'{E(l["remaining_uncertainty"] or "")}</span><br>Next: {E(l["next_action"])}</div>' for l in lrn)
@@ -436,6 +457,7 @@ def experiment_page(con, x, gen) -> str:
 {(" · " + E(x["campaign_title"])) if x["campaign_title"] else ""}</p>
 <h2>Preregistration</h2><p>{lock}</p><table>{prow}</table>{fhtml}
 <h2>Results</h2><table><tr><th>Arm</th><th>Assigned</th><th>Conversions</th><th>Source</th></tr>{rrows or '<tr><td colspan=4 class="muted">none</td></tr>'}</table>
+<h2>Discovery / validation observations</h2><table><tr><th>Method</th><th>Evidence summary</th><th>Sample</th><th>Positive</th><th>Source</th></tr>{orows or '<tr><td colspan=5 class="muted">none</td></tr>'}</table>
 <h2>Analysis</h2>{ahtml}<h2>Learning</h2>{lhtml or '<p class="muted">none yet</p>'}
 <h2>Audit trail</h2><table><tr><th>At (UTC)</th><th>Actor</th><th>Event</th><th>State</th><th>Detail</th></tr>{erows}</table>"""
     return page(x["title"], "experiments.html", body, gen).replace('href="index.html"', 'href="../index.html"').replace(
@@ -447,3 +469,4 @@ def experiment_page(con, x, gen) -> str:
 if __name__ == "__main__":  # pragma: no cover
     c = db.connect(os.environ.get("GE_DB", "var/demo.db"))
     print("\n".join(build(c)))
+
