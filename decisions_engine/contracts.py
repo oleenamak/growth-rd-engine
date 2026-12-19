@@ -80,6 +80,33 @@ class Plan(BaseModel):
         return self
 
 
+class ResearchDesign(BaseModel):
+    """Preregistered qualitative discovery or demand-validation design (no fake A/B statistics)."""
+
+    objective: str = Field(min_length=3)
+    hypothesis: str = Field(min_length=10)
+    mechanism: str = Field(min_length=5)
+    evidence_mode: Literal["discovery", "validation"]
+    method: str = Field(min_length=3, description="interviews, smoke test, concierge, deposit test, etc.")
+    population: str = Field(min_length=3)
+    primary_metric: str = Field(min_length=2)
+    target_sample: int = Field(gt=0)
+    daily_eligible: float | None = Field(default=None, gt=0)
+    max_duration_days: int = Field(gt=0)
+    decision_rule: str = Field(min_length=10)
+    success_criteria: str = Field(min_length=3)
+    budget: float = Field(default=0, ge=0)
+    success_threshold: float | None = Field(default=None, gt=0, lt=1)
+
+    @model_validator(mode="after")
+    def _validation_bar(self):
+        if self.evidence_mode == "validation" and self.success_threshold is None:
+            raise ValueError("demand validation needs a predeclared success threshold")
+        if self.evidence_mode == "validation" and self.daily_eligible is None:
+            raise ValueError("demand validation needs an estimate of eligible people per day")
+        return self
+
+
 class ArmResult(BaseModel):
     arm: Literal["control", "treatment"]
     assigned: int = Field(ge=0)

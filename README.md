@@ -31,7 +31,7 @@ uv run ge app
 # open http://127.0.0.1:8765
 ```
 
-The app binds to loopback only and uses `var/engine.db` by default. It gives you forms to create projects, initiatives, owned tasks, decisions, experiment drafts, and to route an agent action through the existing policy. A live dashboard is embedded beside the forms and updates after each saved record. Stop the app with Ctrl-C. For a separate database, use `uv run ge --db /absolute/path/engine.db app`. Runtime databases and generated pages are git-ignored; never commit them.
+The app binds to loopback only and uses `var/engine.db` by default. Capture a signal, score it into an opportunity, create a discovery/validation/optimization experiment, validate the preregistration, authorize a local run, enter evidence, evaluate it and record the learning and decision. A real-only portfolio dashboard is rebuilt from SQLite as it is viewed and after every saved record. Launch marks a record running; it does not publish, spend, contact customers, or integrate with a channel. Stop the app with Ctrl-C. For a separate database, use `uv run ge --db /absolute/path/engine.db app`. Runtime databases and generated pages are git-ignored; never commit them.
 
 GitHub is the code and change-history home for this engine. SQLite is the operating record for projects, initiatives, tasks, decisions, experiment plans, results and learnings in this personal deployment. Heptabase can remain a reference library, but it is no longer required for day-to-day capture. See [docs/OPERATIONS.md](docs/OPERATIONS.md) for the workflow and agent rules. The dashboard is local to the machine running `ge app`; remote access or Vercel deployment needs a separate authenticated backend and is not enabled by this app.
 
