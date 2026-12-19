@@ -6,6 +6,7 @@ from typing import Literal
 from pydantic import AwareDatetime, BaseModel, ConfigDict, Field
 
 
+ContractVersion = Literal["v2"]
 DataLabel = Literal["real", "simulated", "demo"]
 ExecutionMode = Literal["simulation", "live"]
 
@@ -15,6 +16,7 @@ class TenantContext(BaseModel):
 
     model_config = ConfigDict(extra="forbid")
 
+    contract_version: ContractVersion = "v2"
     tenant_id: str = Field(min_length=1)
     workspace_id: str = Field(min_length=1)
     actor_id: str = Field(min_length=1)
@@ -26,6 +28,7 @@ class EvidenceRecord(BaseModel):
 
     model_config = ConfigDict(extra="forbid")
 
+    contract_version: ContractVersion = "v2"
     tenant_id: str = Field(min_length=1)
     workspace_id: str = Field(min_length=1)
     source_system: str = Field(min_length=1)
@@ -46,6 +49,7 @@ class ConnectorCapabilities(BaseModel):
 
     model_config = ConfigDict(extra="forbid")
 
+    contract_version: ContractVersion = "v2"
     connector_id: str = Field(min_length=1)
     connector_version: str = Field(min_length=1)
     tenant_id: str = Field(min_length=1)
@@ -60,6 +64,7 @@ class ActionIntent(BaseModel):
 
     model_config = ConfigDict(extra="forbid")
 
+    contract_version: ContractVersion = "v2"
     tenant_id: str = Field(min_length=1)
     workspace_id: str = Field(min_length=1)
     experiment_id: str = Field(min_length=1)
