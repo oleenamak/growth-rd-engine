@@ -28,7 +28,7 @@ class SyntheticAssignment(BaseModel):
 
 
 class SimulationTruth(BaseModel):
-    """Evaluator-only ground truth. Never include this object in agent context."""
+    """Evaluator-only ground truth; keep it out of agent and operator context."""
 
     scenario: Scenario
     baseline_rate: float
@@ -38,7 +38,7 @@ class SimulationTruth(BaseModel):
 
 
 class LedgerlyFixture(BaseModel):
-    """Observations and evaluator-only truth are separate fields by design."""
+    """Company data only. The evaluator truth is returned separately."""
 
     model_config = ConfigDict(extra="forbid")
 
@@ -48,7 +48,6 @@ class LedgerlyFixture(BaseModel):
     mapping_version: str = "ledgerly-events-v1"
     generated_at: AwareDatetime
     observations: list[SyntheticAssignment]
-    truth: SimulationTruth
 
 
 def generate_ledgerly_fixture(
@@ -56,14 +55,14 @@ def generate_ledgerly_fixture(
     seed: int = 20261219,
     sample_size_per_arm: int = 6510,
     scenario: Scenario = "positive",
-) -> LedgerlyFixture:
-    """Generate reproducible experiment evidence with known, evaluator-only truth.
+) -> tuple[LedgerlyFixture, SimulationTruth]:
+    """Generate reproducible evidence plus a separate evaluator-only truth object.
 
     The baseline, detectable effect, and sample-size assumptions mirror the
     existing README demo. All emitted records are synthetic and contain no PII.
     """
-    if sample_size_per_arm < 1:
-        raise ValueError("sample_size_per_arm must be positive")
+    if sample_size_per_arm < 1 or sample_size_per_arm > 500_000:
+        raise ValueError("sample_size_per_arm must be between 1 and 500,000")
 
     effect_by_scenario: dict[Scenario, float] = {
         "positive": 0.035,
@@ -97,14 +96,15 @@ def generate_ledgerly_fixture(
                 )
             )
 
-    return LedgerlyFixture(
+    fixture = LedgerlyFixture(
         generated_at=generated_at,
         observations=observations,
-        truth=SimulationTruth(
-            scenario=scenario,
-            baseline_rate=baseline,
-            treatment_effect=effect,
-            seed=seed,
-            sample_size_per_arm=sample_size_per_arm,
-        ),
     )
+    truth = SimulationTruth(
+        scenario=scenario,
+        baseline_rate=baseline,
+        treatment_effect=effect,
+        seed=seed,
+        sample_size_per_arm=sample_size_per_arm,
+    )
+    return fixture, truth
