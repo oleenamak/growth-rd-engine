@@ -1,4 +1,4 @@
-"""Static, GitHub-inspired dashboard generated from the database. Five pages + one page per experiment.
+"""Static, project-first portfolio dashboard generated from the database. Five pages + one per experiment.
 
 Every number is computed from records (metrics.py); every aggregate links to the records behind it.
 Data labels (real / simulated / demo) are shown on every record and filterable.
@@ -27,6 +27,7 @@ main{padding:28px 0 64px}h2{font-size:17px;margin:30px 0 12px;font-weight:700;le
 table{width:100%;border-collapse:collapse;border:1px solid var(--border);border-radius:10px;overflow:hidden;background:#fff}th,td{text-align:left;padding:10px 12px;border-top:1px solid var(--border);vertical-align:top;font-size:13px}th{background:var(--subtle);font-weight:700;border-top:0;color:#445a50}
 .lbl{display:inline-block;font-size:11px;font-weight:700;border-radius:2em;padding:1px 8px;border:1px solid}.lbl.real{color:var(--green);border-color:#78b797;background:#e7f4ec}.lbl.simulated{color:var(--purple);border-color:#b4a7de;background:#f1edfa}.lbl.demo{color:var(--muted);border-color:var(--border);background:var(--subtle)}.st{font-size:12px;border-radius:2em;padding:2px 9px;background:#edf2ee;border:1px solid var(--border)}
 .c-positive{color:var(--green);font-weight:700}.c-negative{color:var(--red);font-weight:700}.c-neutral{color:var(--accent);font-weight:700}.c-inconclusive{color:var(--amber);font-weight:700}.c-invalid{color:var(--red);font-weight:700;text-decoration:underline dotted}.muted{color:var(--muted)}.mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px}.filters{display:flex;gap:8px;margin:0 0 10px}.filters select{font:inherit;padding:6px 8px;border:1px solid var(--border);border-radius:6px;background:#fff}.note{border:1px solid #dfb26f;border-left:4px solid #d88935;background:#fff5e8;padding:12px 15px;border-radius:8px;margin:12px 0}.two{display:grid;grid-template-columns:1fr 1fr;gap:16px}@media(max-width:900px){.two{grid-template-columns:1fr}}footer{border-top:1px solid var(--border);color:var(--muted);font-size:12px;padding:16px 0}
+.hero{background:#173b31;color:#f7faf6;border-radius:18px;padding:28px 32px;margin-bottom:20px;display:flex;justify-content:space-between;gap:24px;align-items:end}.hero h1{font:500 38px/1.08 Georgia,serif;max-width:650px;margin:10px 0}.hero p{color:#c8d7ce;max-width:600px;margin:0}.eyebrow{text-transform:uppercase;letter-spacing:.13em;font-size:11px;color:#ffb25b;font-weight:700}.action{display:inline-block;border-radius:999px;padding:11px 17px;background:#e25a43;color:#fff;font-weight:700;white-space:nowrap}.action:hover{background:#c64b38;text-decoration:none}.workflow{display:grid;grid-template-columns:repeat(4,1fr);gap:0;border:1px solid var(--border);border-radius:12px;overflow:hidden;background:white}.workflow a{padding:13px 16px;color:var(--fg);font-size:13px;border-right:1px solid var(--border)}.workflow a:last-child{border-right:0}.workflow b{display:block;color:var(--green);font-size:11px;letter-spacing:.07em;text-transform:uppercase}.metrics-row{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:18px 0}.metric-tile{padding:16px 18px;background:#fff;border:1px solid var(--border);border-radius:12px}.metric-tile strong{font-size:27px;display:block}.metric-tile span{font-size:12px;color:var(--muted)}.section-head{display:flex;align-items:baseline;justify-content:space-between;margin:26px 0 10px}.section-head h2{margin:0}.section-head a{font-size:13px;font-weight:650}.project-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}.project-card{padding:16px;background:white;border:1px solid var(--border);border-radius:12px}.project-card h3{margin:0 0 4px;font-size:16px}.project-card p{font-size:13px;color:var(--muted);margin:0 0 12px}.project-card .project-meta{display:flex;gap:8px;flex-wrap:wrap}.feed{display:grid;gap:8px}.feed-item{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;padding:12px 14px;border:1px solid var(--border);background:#fff;border-radius:10px}.feed-item p{margin:3px 0 0;font-size:12px;color:var(--muted)}.empty{padding:20px;border:1px dashed #a9bbb0;border-radius:12px;background:#fbfdfb;color:var(--muted);font-size:13px}.attention{border-left:3px solid var(--accent)}@media(max-width:800px){.hero{display:block}.hero .action{margin-top:18px}.workflow{grid-template-columns:repeat(2,1fr)}.workflow a:nth-child(2){border-right:0}.metrics-row{grid-template-columns:repeat(2,1fr)}.project-grid{grid-template-columns:1fr}}
 """
 
 LEVELS = ["#ebedf0", "#9be9a8", "#40c463", "#30a14e", "#216e39"]
@@ -130,7 +131,7 @@ def build(con, out_dir="site", labels=("real", "simulated", "demo")) -> list[str
     out = Path(out_dir)
     (out / "exp").mkdir(parents=True, exist_ok=True)
     gen = db.utcnow().strftime("%Y-%m-%d %H:%M UTC")
-    m = metrics.compute(con, labels)
+    portfolio_metrics = metrics.compute(con, labels)
     written = []
 
     def write(name, html_):
@@ -142,51 +143,50 @@ def build(con, out_dir="site", labels=("real", "simulated", "demo")) -> list[str
                         " a.id desc limit 1) as outcome from experiments x join hypotheses h on h.id = x.hypothesis_id"
                         " left join projects p on p.id = x.project_id left join campaigns c on c.id = x.campaign_id"
                         " order by x.created_at")
+    label_sql = ",".join(f"'{x}'" for x in labels if x in ("real", "simulated", "demo")) or "'real'"
     signals = db.rows(con, "select s.*, p.title as project_title from signals s left join projects p on p.id=s.project_id"
-                           " where s.data_label in ('real','simulated','demo') order by s.observed_at desc limit 12")
+                           f" where s.data_label in ({label_sql}) order by s.observed_at desc limit 12")
     opportunities = db.rows(con, "select o.*, p.title as project_title from opportunities o left join projects p on p.id=o.project_id"
-                                 " where o.data_label in ('real','simulated','demo') order by o.created_at desc limit 12")
+                                 f" where o.data_label in ({label_sql}) order by o.created_at desc limit 12")
 
-    # Overview
-    def card(key, north=False, href=None):
-        r = m[key]
-        n = f'n = {r.get("n", 0)}' + (f' · 95% CI {pct(r["ci95"][0], 0)}–{pct(r["ci95"][1], 0)}' if r.get("ci95") else "")
-        body = (f'<div class="card{" north" if north else ""}"><div class="k">{E(r["name"])} · v{r["version"]}</div>'
-                f'<div class="v">{E(r["display"])}</div><div class="n">{E(n)} · {E(r["window"])}</div></div>')
-        return f'<a href="{href}" style="color:inherit;text-decoration:none">{body}</a>' if href else body
-
-    dist = metrics.outcome_distribution(con, labels)
-    order = ["positive", "negative", "neutral", "inconclusive", "invalid", "interim"]
-    tot = sum(dist.values()) or 1
-    dist_rows = "".join(f'<tr><td>{cls(c if c != "interim" else None)}</td><td>{dist.get(c, 0)}</td>'
-                        f'<td><div style="background:#40c463;height:8px;width:{100 * dist.get(c, 0) / tot:.0f}%"></div></td></tr>'
-                        for c in order if dist.get(c))
-    cost = m["cost_per_learning"]
-    body = f"""<h1>Growth R&amp;D Engine</h1>
-<p class="sub">An experimentation engine optimized for decision and learning velocity: agents propose, deterministic code
-validates, authorizes and computes, humans govern material risk.</p>
-<div class="note">Your project records are local and live in the selected SQLite database. Use the workspace capture forms to add signals,
-qualify opportunities, design tests, record evidence, and log decisions. Demo/simulated records are labeled and separated from your work.</div>
-<div class="links"><a href="../">Open capture workspace →</a> · <a href="work.html">See project portfolio →</a></div>
-<h2>Velocity, paired with quality</h2>
-<div class="grid">{card('learning_velocity', True, 'learnings.html')}{card('decision_throughput', href='decisions.html')}
-{card('decision_latency', href='decisions.html')}{card('idea_to_launch', href='experiments.html')}
-{card('learning_rate', href='experiments.html')}{card('decision_quality', href='decisions.html')}
-{card('autonomy', href='agents.html')}{card('reliability', href='agents.html')}</div>
-<h2>Decision activity</h2>{heatmap(metrics.daily_decisions(con, labels), db.utcnow().date())}
-<h2>Current opportunity pipeline</h2><div class="two"><div><h3>Captured signals</h3><table><tr><th>Signal</th><th>Project</th><th>Status</th><th>Owner</th><th>Data</th></tr>
-{"".join(f'<tr><td>{E(s["title"])}<div class="muted">{E(s["source"] or "")}</div></td><td>{E(s["project_title"] or "—")}</td><td><span class="st">{E(s["status"])}</span></td><td>{E(s["owner"] or "unassigned")}</td><td>{lbl(s["data_label"])}</td></tr>' for s in signals) or '<tr><td colspan="5" class="muted">No signals captured yet. Start with a customer problem, market change, or test idea.</td></tr>'}</table></div>
-<div><h3>Qualified opportunities</h3><table><tr><th>Opportunity</th><th>Project</th><th>Score</th><th>Owner</th><th>Data</th></tr>
-{"".join(f'<tr><td>{E(o["title"])}<div class="muted">{E(o["decision_question"] or "")}</div></td><td>{E(o["project_title"] or "—")}</td><td>{o["opportunity_score"]:.1f}/100</td><td>{E(o["owner"] or "unassigned")}</td><td>{lbl(o["data_label"])}</td></tr>' for o in opportunities) or '<tr><td colspan="5" class="muted">No opportunities qualified yet.</td></tr>'}</table></div></div>
-<div class="two" style="margin-top:16px">{throughput_chart(metrics.weekly_throughput_vs_reliability(con))}
-<div class="card"><div class="k">Experiment outcomes (latest analysis each) · <a href="experiments.html">all experiments</a></div>
-<table style="border:0;margin-top:6px">{dist_rows}</table></div></div>
-<h2>Cost and impact</h2><div class="grid">
-<div class="card"><div class="k">{E(cost['name'])}</div><div class="v">{E(cost['display'])}</div><div class="n">{E(cost['definition'])}</div></div>
-<div class="card"><div class="k">{E(m['commercial_impact']['name'])}</div><div class="v" style="font-size:14px">{E(m['commercial_impact']['display'])}</div></div>
-<div class="card"><div class="k">{E(m['human_time_saved']['name'])}</div><div class="v" style="font-size:14px">{E(m['human_time_saved']['display'])}</div></div>
-<div class="card"><div class="k">Metric dictionary</div><div class="n">{len(metrics.METRICS)} versioned metrics with definitions on the
-<a href="agents.html#metrics">Agents page</a> and in docs/METRICS.md</div></div></div>"""
+    # Portfolio overview: orient around the user's work and the next move, not legacy decision analytics.
+    project_rows = db.rows(con, f"select p.*, (select count(*) from experiments x where x.project_id=p.id and x.data_label in ({label_sql})) as experiment_count,"
+                           f" (select count(*) from signals s where s.project_id=p.id and s.status='new' and s.data_label in ({label_sql})) as signal_count,"
+                           f" (select count(*) from opportunities o where o.project_id=p.id and o.status='prioritized' and o.data_label in ({label_sql})) as opportunity_count"
+                           f" from projects p where p.status not in ('completed','archived') order by p.updated_at desc")
+    visible_experiments = [x for x in exps if x["data_label"] in labels]
+    real_decisions = db.rows(con, f"select * from decisions where data_label in ({label_sql}) order by case when decided_at is null then 0 else 1 end, created_at desc limit 8")
+    real_learnings = db.rows(con, f"select l.*,x.title as experiment_title from learnings l left join experiments x on x.id=l.experiment_id where l.data_label in ({label_sql}) order by l.created_at desc limit 5")
+    open_decisions = sum(1 for d in real_decisions if not d["decided_at"])
+    live_experiments = [x for x in visible_experiments if x["state"] in ("running", "blocked", "proposed", "validated", "completed")]
+    metric_tiles = f"""<div class="metrics-row">
+<div class="metric-tile"><strong>{len(project_rows)}</strong><span>Active projects</span></div>
+<div class="metric-tile"><strong>{sum(1 for s in signals if s['status']=='new')}</strong><span>Signals to review</span></div>
+<div class="metric-tile"><strong>{sum(1 for o in opportunities if o['status']=='prioritized')}</strong><span>Prioritized opportunities</span></div>
+<div class="metric-tile"><strong>{E(portfolio_metrics['learning_velocity']['display'])}</strong><span>Learning velocity · validated learnings per week</span></div>
+</div>"""
+    project_cards = "".join(f'''<article class="project-card"><h3>{E(p["title"])}</h3><p>{E(p["description"] or "Personal project")}</p>
+<div class="project-meta"><span class="st">{E(p["status"])}</span><span class="st">{p["signal_count"]} signals</span><span class="st">{p["opportunity_count"]} opportunities</span><span class="st">{p["experiment_count"]} experiments</span></div>
+<p>Owner · {E(p["owner"])}</p></article>''' for p in project_rows)
+    signal_feed = "".join(f'<div class="feed-item"><div><b>{E(s["title"])}</b><p>{E(s["source"] or "No source noted")} · {E(s["project_title"] or "Unassigned project")} · {E(s["owner"] or "Unassigned")}</p></div><span class="st">{E(s["status"])}</span></div>' for s in signals[:6])
+    opportunity_feed = "".join(f'<div class="feed-item"><div><b>{E(o["title"])}</b><p>{E(o["decision_question"] or "Decision question not recorded")} · {E(o["project_title"] or "Unassigned project")}</p></div><span class="st">{o["opportunity_score"]:.0f} / 100</span></div>' for o in opportunities[:6])
+    experiment_feed = "".join(f'<div class="feed-item"><div><b><a href="exp/{E(x["id"])}.html">{E(x["title"])}</a></b><p>{E(x["project_title"] or "No project")} · {E(x["owner"] or "Unassigned")} · {E(x["evidence_mode"])}</p></div><span class="st">{E(x["state"])}</span></div>' for x in live_experiments[:8])
+    decision_feed = "".join(f'<div class="feed-item attention"><div><b>{E(d["subject"])}</b><p>{E(d["project_id"] or "Project not linked")} · {E(d["owner"] or "Unassigned")}</p></div><span class="st">{"Open" if not d["decided_at"] else E(d["decision"] or "Resolved")}</span></div>' for d in real_decisions[:6])
+    learning_feed = "".join(f'<div class="feed-item"><div><b>{E(l["conclusion"])}</b><p>{E(l["experiment_title"] or "Experiment")} · {E(l["outcome_class"] or "unclassified")}</p></div><span class="st">{"Validated" if l["validated"] else "Directional"}</span></div>' for l in real_learnings)
+    body = f"""<section class="hero"><div><div class="eyebrow">Your growth R&amp;D portfolio</div><h1>Make the next bet easier to see.</h1>
+<p>Signals become opportunities. Opportunities become experiments. Experiments create evidence for the next decision.</p></div>
+<a class="action" href="../#capture">＋ Capture a signal</a></section>
+<div class="workflow"><a href="../#capture"><b>01 · Observe</b>Capture signal</a><a href="../#prioritize"><b>02 · Prioritize</b>Score opportunity</a><a href="../#design"><b>03 · Test</b>Design &amp; authorize</a><a href="../#learn"><b>04 · Learn</b>Evaluate &amp; decide</a></div>
+{metric_tiles}
+<div class="section-head"><h2>Projects</h2><a href="work.html">All project records →</a></div>
+<div class="project-grid">{project_cards or '<div class="empty">No active projects yet. Start by creating a project in the workspace, then capture its first signal.</div>'}</div>
+<div class="section-head"><h2>Experiments in motion</h2><a href="experiments.html">Experiment registry →</a></div>
+<div class="feed">{experiment_feed or '<div class="empty">No experiments yet. Qualify an opportunity, then create a discovery, validation, or optimization test.</div>'}</div>
+<div class="two"><div><div class="section-head"><h2>Signals to look at</h2><a href="../#capture">Capture another →</a></div><div class="feed">{signal_feed or '<div class="empty">No captured signals. Start with a customer observation, market change, or idea.</div>'}</div>
+<div class="section-head"><h2>Prioritized opportunities</h2></div><div class="feed">{opportunity_feed or '<div class="empty">No qualified opportunities yet. Score signals against upside, alignment, learning, evidence, speed, and effort.</div>'}</div></div>
+<div><div class="section-head"><h2>Decisions needing an owner</h2><a href="decisions.html">Decision log →</a></div><div class="feed">{decision_feed or '<div class="empty">No decisions have been logged yet.</div>'}</div>
+<div class="section-head"><h2>Latest learnings</h2><a href="learnings.html">Learning log →</a></div><div class="feed">{learning_feed or '<div class="empty">No experiment learnings yet. Record what the evidence changed and what remains uncertain.</div>'}</div></div></div>
+<p class="sub">{open_decisions} open decisions in the records shown above · local SQLite source of truth · dashboard refreshes from current records.</p>"""
     write("index.html", page("Overview", "index.html", body, gen))
 
     # Experiments + detail pages
