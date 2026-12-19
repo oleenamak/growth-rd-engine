@@ -24,14 +24,16 @@ open site/index.html
 
 `make demo` replays eight weeks of a fictional B2B invoicing app ("Ledgerly"). Outcome data comes from a seeded simulator with a known true effect, so you can check the engine's calls against the truth. Every record is labeled `real`, `simulated` or `demo`; nothing in the demo is a real business result.
 
-For an ongoing local workspace, keep the dashboard watcher running in a terminal:
+For an ongoing local workspace, run the browser app from the repository root:
 
 ```bash
-uv run ge --db /path/to/the/active-engine.db watch --out /path/to/site-real
-open /path/to/site-real/index.html
+uv run ge app
+# open http://127.0.0.1:8765
 ```
 
-The watcher rebuilds the six dashboard pages after any other process commits to that SQLite database. The page reloads every 15 seconds, so the open dashboard picks up rebuilt files without a manual refresh. Capture a Heptabase Master Inbox batch with `ge sync-inbox`; create experiments and decisions through the CLI or supported lifecycle functions. See [docs/OPERATIONS.md](docs/OPERATIONS.md) for the Hermes workflow and JSON contracts. The Heptabase connector itself does not run inside this local app: an agent must pass changed Master Inbox records to `ge sync-inbox`.
+The app binds to loopback only and uses `var/engine.db` by default. It gives you forms to create projects, initiatives, owned tasks, decisions, experiment drafts, and to route an agent action through the existing policy. A live dashboard is embedded beside the forms and updates after each saved record. Stop the app with Ctrl-C. For a separate database, use `uv run ge --db /absolute/path/engine.db app`. Runtime databases and generated pages are git-ignored; never commit them.
+
+GitHub is the code and change-history home for this engine. SQLite is the operating record for projects, initiatives, tasks, decisions, experiment plans, results and learnings in this personal deployment. Heptabase can remain a reference library, but it is no longer required for day-to-day capture. See [docs/OPERATIONS.md](docs/OPERATIONS.md) for the workflow and agent rules. The dashboard is local to the machine running `ge app`; remote access or Vercel deployment needs a separate authenticated backend and is not enabled by this app.
 
 ## What the demo shows
 
@@ -88,8 +90,9 @@ Autonomy is earned from the lower bound of accuracy, per decision type. One seve
 | Opportunity score, value of information, pre-outcome decision quality | built, tested; weights uncalibrated |
 | Learning records, belief registry, adaptive next hypothesis, provenance | built, tested |
 | Agent eval with ground truth, autonomy gating | built, tested on simulated cases |
-| Versioned metric dictionary, 6-page static dashboard and SQLite watcher | built |
-| Project/campaign registry, owned experiments and Heptabase work-item mirror | built; requires the Hermes sync step documented in docs/OPERATIONS.md |
+| Versioned metric dictionary, 6-page dashboard, SQLite watcher and local capture app | built |
+| Project/initiative registry, owned tasks, decisions, experiment drafts and policy routing | built; local SQLite system of record |
+| GitHub issue/Project synchronization | not built; GitHub currently versions engine code, not runtime work records |
 | Real experiments | **planned**: none closed yet. Commercial impact shows "not measured" until one does |
 | Human time saved | **planned**: needs a measured manual baseline |
 | CI (GitHub Actions) | config written, not yet run |
