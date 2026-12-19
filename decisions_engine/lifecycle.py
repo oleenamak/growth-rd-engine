@@ -11,7 +11,7 @@ from __future__ import annotations
 import hashlib
 import json
 
-from . import db, governance, stats
+from . import db, governance, stats, work
 from .contracts import ArmResult, HypothesisProposal, Plan
 
 TRANSITIONS = {
@@ -64,13 +64,19 @@ def propose_hypothesis(con, proposal: HypothesisProposal | dict, created_by: str
     return hid
 
 
-def create_experiment(con, hypothesis_id: str, title: str, plan: Plan | dict, label: str, actor: str = "agent") -> str:
+def create_experiment(con, hypothesis_id: str, title: str, plan: Plan | dict, label: str, actor: str = "agent",
+                      project_id: str | None = None, campaign_id: str | None = None,
+                      owner: str | None = None) -> str:
     p = plan if isinstance(plan, Plan) else Plan(**plan)
+    project_id = work.ensure_campaign_project(con, project_id, campaign_id)
+    if label == "real" and (not project_id or not owner):
+        raise ValueError("real experiments require project_id and owner")
     eid = db.new_id("exp")
     with con:
-        con.execute("insert into experiments (id, hypothesis_id, title, evidence_mode, state, data_label, created_at, updated_at)"
-                    " values (?,?,?,?,?,?,?,?)",
-                    (eid, hypothesis_id, title, p.evidence_mode, "proposed", label, db.now(), db.now()))
+        con.execute("insert into experiments (id, hypothesis_id, title, evidence_mode, state, data_label, created_at, updated_at,"
+                    " project_id,campaign_id,owner) values (?,?,?,?,?,?,?,?,?,?,?)",
+                    (eid, hypothesis_id, title, p.evidence_mode, "proposed", label, db.now(), db.now(),
+                     project_id, campaign_id, owner))
         con.execute("insert into preregistrations (experiment_id, plan_json) values (?,?)", (eid, p.model_dump_json()))
         db.link(con, "hypothesis", hypothesis_id, "tested_by", "experiment", eid)
         db.event(con, actor, "experiment", eid, "created", to_state="proposed")
