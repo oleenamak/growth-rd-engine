@@ -63,7 +63,7 @@ An envelope caps exposure and money at 1 for actions inside its scope, which is 
 
 Projects → campaigns → opportunities, experiments, decisions and work items. The work-item table is an idempotent mirror of safe Heptabase Master Inbox fields (stable source ID, owner, status, ask and next action). The experiment lifecycle remains hypotheses → experiments → preregistrations, results and analyses → learnings → beliefs and belief_updates. Cross-cutting records include decisions, envelopes, approvals, executions, spend_ledger, policy_versions, agent_runs, forecasts, eval_cases, eval_results, sim_runs, evidence_links and events. Foreign keys are on. Engine outcomes remain labeled real / simulated / demo.
 
-GitHub versions this engine's code. The selected private local SQLite file is the source of truth for projects, campaigns/initiatives, tasks, decisions, experiment execution, analysis and learning. The local browser app writes through the existing typed registry and lifecycle functions. The legacy `ge sync-inbox` command remains as an optional idempotent importer; Heptabase is not required for daily operation. The app does not sync runtime records to GitHub.
+GitHub versions engine code. Heptabase is the human capture/research surface; the AI agent uses typed CLI commands to import approved initiative, hypothesis and experiment records into the selected private SQLite file. SQLite is the source of truth for executable experiment state, evidence, analyses, decisions and learning. The dashboard is read-only and does not sync runtime records to GitHub.
 
 `evidence_links` connect any two records; `learning.provenance()` walks them back from any record to the objective.
 
@@ -73,7 +73,7 @@ GitHub versions this engine's code. The selected private local SQLite file is th
 
 ## Dashboard refresh
 
-`ge app` runs a standard-library HTTP server bound to loopback, serves the capture forms and dashboard, and rebuilds the dashboard after each successful write. The browser dashboard polls/reloads on a 15-second interval. `ge watch` remains available for standalone static pages written by other supported processes. This local service does not deploy to Vercel or expose a remote API. A hosted version would need an authenticated backend and private persistent database; a static frontend cannot safely contain credentials or private records.
+`ge app` runs a standard-library HTTP server bound to loopback and serves the read-only dashboard in the repository's established overview design. The dashboard reloads every 15 seconds and is rebuilt from SQLite whenever a page is requested, so CLI/agent imports appear automatically. Heptabase is a capture surface; the AI agent uses typed CLI commands to sync initiatives, hypotheses and experiments into SQLite. `ge watch` remains available for standalone static pages. This local service does not deploy to Vercel or expose a remote API. A hosted version would need an authenticated backend and private persistent database; a static frontend cannot safely contain credentials or private records.
 
 ## Why not more infrastructure
 
