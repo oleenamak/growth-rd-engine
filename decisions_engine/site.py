@@ -19,37 +19,14 @@ PAGES = [("index.html", "Overview"), ("work.html", "Work"), ("experiments.html",
          ("decisions.html", "Decisions"), ("learnings.html", "Learnings"), ("agents.html", "Agents")]
 
 CSS = """
-:root{--fg:#1f2328;--muted:#59636e;--border:#d1d9e0;--bg:#fff;--subtle:#f6f8fa;--accent:#0969da;--green:#1a7f37;
---red:#d1242f;--amber:#9a6700;--purple:#8250df}
-*{box-sizing:border-box}body{margin:0;font:14px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI","Noto Sans",Helvetica,Arial,sans-serif;
-color:var(--fg);background:var(--bg)}a{color:var(--accent);text-decoration:none}a:hover{text-decoration:underline}
-header{border-bottom:1px solid var(--border);background:var(--subtle)}
-.wrap{max-width:1180px;margin:0 auto;padding:0 24px}
-.title{display:flex;align-items:center;gap:8px;padding:16px 0 8px;font-size:20px}
-.title b{font-weight:600}.title .repo{color:var(--accent)}
-.pill{border:1px solid var(--border);border-radius:2em;padding:0 8px;font-size:12px;color:var(--muted);background:#fff}
-nav{display:flex;gap:4px}nav a{padding:8px 14px;color:var(--fg);border-bottom:2px solid transparent;font-size:14px}
-nav a.on{border-color:#fd8c73;font-weight:600}nav a:hover{text-decoration:none;background:#eaeef2;border-radius:6px 6px 0 0}
-main{padding:24px 0 64px}h2{font-size:16px;margin:28px 0 10px;font-weight:600}h1{font-size:22px;margin:0 0 4px}
-.sub{color:var(--muted);margin:0 0 16px}
-.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}@media(max-width:900px){.grid{grid-template-columns:repeat(2,1fr)}}
-.card{border:1px solid var(--border);border-radius:6px;padding:12px 14px;background:#fff}
-.card .k{color:var(--muted);font-size:12px}.card .v{font-size:22px;font-weight:600;margin:2px 0}
-.card .n{color:var(--muted);font-size:12px}.card.north{border-color:var(--green);box-shadow:inset 3px 0 0 var(--green)}
-table{width:100%;border-collapse:collapse;border:1px solid var(--border);border-radius:6px;overflow:hidden}
-th,td{text-align:left;padding:8px 10px;border-top:1px solid var(--border);vertical-align:top;font-size:13px}
-th{background:var(--subtle);font-weight:600;border-top:0;color:var(--muted)}
-.lbl{display:inline-block;font-size:11px;font-weight:600;border-radius:2em;padding:0 7px;border:1px solid}
-.lbl.real{color:var(--green);border-color:#4ac26b66;background:#dafbe1}.lbl.simulated{color:var(--purple);border-color:#c297ff66;background:#fbefff}
-.lbl.demo{color:var(--muted);border-color:var(--border);background:var(--subtle)}
-.st{font-size:12px;border-radius:2em;padding:1px 8px;background:var(--subtle);border:1px solid var(--border)}
-.c-positive{color:var(--green);font-weight:600}.c-negative{color:var(--red);font-weight:600}.c-neutral{color:var(--accent);font-weight:600}
-.c-inconclusive{color:var(--amber);font-weight:600}.c-invalid{color:var(--red);font-weight:600;text-decoration:underline dotted}
-.muted{color:var(--muted)}.mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px}
-.filters{display:flex;gap:8px;margin:0 0 10px}.filters select{font:inherit;padding:4px 8px;border:1px solid var(--border);border-radius:6px;background:#fff}
-.note{border:1px solid var(--border);border-left:3px solid var(--accent);background:var(--subtle);padding:10px 12px;border-radius:6px;margin:12px 0}
-.two{display:grid;grid-template-columns:1fr 1fr;gap:16px}@media(max-width:900px){.two{grid-template-columns:1fr}}
-footer{border-top:1px solid var(--border);color:var(--muted);font-size:12px;padding:16px 0}
+:root{--fg:#172b25;--muted:#64736d;--border:#dce5df;--bg:#f3f6f3;--panel:#fff;--subtle:#e9efeb;--accent:#d94b38;--green:#247553;--red:#b93838;--amber:#a96820;--purple:#6655a4}
+*{box-sizing:border-box}body{margin:0;font:15px/1.55 Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:var(--fg);background:var(--bg)}a{color:var(--green);text-decoration:none}a:hover{text-decoration:underline}
+header{border-bottom:1px solid var(--border);background:#173b31;color:#f8faf7}.wrap{max-width:1180px;margin:0 auto;padding:0 24px}.title{display:flex;align-items:center;gap:8px;padding:16px 0 8px;font-size:18px}.title b{font-weight:700}.title .repo{color:#ffb25b}.title .muted{color:#c4d4ca!important}.pill{border:1px solid #6e8b7e;border-radius:2em;padding:0 9px;font-size:12px;color:#e4eee8;background:#244c40}nav{display:flex;gap:4px}nav a{padding:8px 14px;color:#e4eee8;border-bottom:2px solid transparent;font-size:14px}nav a.on{border-color:#ff765d;font-weight:700}nav a:hover{text-decoration:none;background:#244c40;border-radius:6px 6px 0 0}
+main{padding:28px 0 64px}h2{font-size:17px;margin:30px 0 12px;font-weight:700;letter-spacing:-.01em}h1{font-size:30px;letter-spacing:-.03em;margin:0 0 6px}.sub{color:var(--muted);margin:0 0 18px}.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}@media(max-width:900px){.grid{grid-template-columns:repeat(2,1fr)}}
+.card{border:1px solid var(--border);border-radius:12px;padding:15px 17px;background:var(--panel);box-shadow:0 2px 6px #173b3109}.card .k{color:var(--muted);font-size:12px}.card .v{font-size:24px;font-weight:700;margin:3px 0;color:var(--fg)}.card .n{color:var(--muted);font-size:12px}.card.north{border-color:#72a58c;box-shadow:inset 4px 0 0 var(--green),0 2px 6px #173b3109}
+table{width:100%;border-collapse:collapse;border:1px solid var(--border);border-radius:10px;overflow:hidden;background:#fff}th,td{text-align:left;padding:10px 12px;border-top:1px solid var(--border);vertical-align:top;font-size:13px}th{background:var(--subtle);font-weight:700;border-top:0;color:#445a50}
+.lbl{display:inline-block;font-size:11px;font-weight:700;border-radius:2em;padding:1px 8px;border:1px solid}.lbl.real{color:var(--green);border-color:#78b797;background:#e7f4ec}.lbl.simulated{color:var(--purple);border-color:#b4a7de;background:#f1edfa}.lbl.demo{color:var(--muted);border-color:var(--border);background:var(--subtle)}.st{font-size:12px;border-radius:2em;padding:2px 9px;background:#edf2ee;border:1px solid var(--border)}
+.c-positive{color:var(--green);font-weight:700}.c-negative{color:var(--red);font-weight:700}.c-neutral{color:var(--accent);font-weight:700}.c-inconclusive{color:var(--amber);font-weight:700}.c-invalid{color:var(--red);font-weight:700;text-decoration:underline dotted}.muted{color:var(--muted)}.mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px}.filters{display:flex;gap:8px;margin:0 0 10px}.filters select{font:inherit;padding:6px 8px;border:1px solid var(--border);border-radius:6px;background:#fff}.note{border:1px solid #dfb26f;border-left:4px solid #d88935;background:#fff5e8;padding:12px 15px;border-radius:8px;margin:12px 0}.two{display:grid;grid-template-columns:1fr 1fr;gap:16px}@media(max-width:900px){.two{grid-template-columns:1fr}}footer{border-top:1px solid var(--border);color:var(--muted);font-size:12px;padding:16px 0}
 """
 
 LEVELS = ["#ebedf0", "#9be9a8", "#40c463", "#30a14e", "#216e39"]
@@ -71,8 +48,8 @@ def page(title, active, body, generated):
     tabs = "".join(f'<a href="{f}" class="{"on" if f == active else ""}">{n}</a>' for f, n in PAGES)
     return f"""<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{E(title)} · Growth R&amp;D Engine</title><meta http-equiv="refresh" content="15"><style>{CSS}</style></head><body>
-<header><div class="wrap"><div class="title"><span class="muted">oleenamak /</span> <b class="repo">growth-rd-engine</b>
-<span class="pill">Growth R&amp;D Engine</span></div><nav>{tabs}</nav></div></header>
+<header><div class="wrap"><div class="title"><b class="repo">Growth R&amp;D</b>
+<span class="pill">Personal project engine</span></div><nav>{tabs}</nav></div></header>
 <main><div class="wrap">{body}</div></main>
 <footer><div class="wrap">Generated {E(generated)} from the engine database. Every number is computed from records; labels:
 {lbl('real')} measured, {lbl('simulated')} seeded simulator with a known true effect, {lbl('demo')} fictional narrative
@@ -165,6 +142,10 @@ def build(con, out_dir="site", labels=("real", "simulated", "demo")) -> list[str
                         " a.id desc limit 1) as outcome from experiments x join hypotheses h on h.id = x.hypothesis_id"
                         " left join projects p on p.id = x.project_id left join campaigns c on c.id = x.campaign_id"
                         " order by x.created_at")
+    signals = db.rows(con, "select s.*, p.title as project_title from signals s left join projects p on p.id=s.project_id"
+                           " where s.data_label in ('real','simulated','demo') order by s.observed_at desc limit 12")
+    opportunities = db.rows(con, "select o.*, p.title as project_title from opportunities o left join projects p on p.id=o.project_id"
+                                 " where o.data_label in ('real','simulated','demo') order by o.created_at desc limit 12")
 
     # Overview
     def card(key, north=False, href=None):
@@ -184,15 +165,19 @@ def build(con, out_dir="site", labels=("real", "simulated", "demo")) -> list[str
     body = f"""<h1>Growth R&amp;D Engine</h1>
 <p class="sub">An experimentation engine optimized for decision and learning velocity: agents propose, deterministic code
 validates, authorizes and computes, humans govern material risk.</p>
-<div class="note">This build runs on a fictional product ("Ledgerly", B2B invoicing). Outcome data comes from a seeded simulator
-with known true effects, so the engine's calls can be checked against the truth. Real experiments appear with the
-{lbl('real')} label.</div>
+<div class="note">Your project records are local and live in the selected SQLite database. Use the workspace capture forms to add signals,
+qualify opportunities, design tests, record evidence, and log decisions. Demo/simulated records are labeled and separated from your work.</div>
+<div class="links"><a href="../">Open capture workspace →</a> · <a href="work.html">See project portfolio →</a></div>
 <h2>Velocity, paired with quality</h2>
 <div class="grid">{card('learning_velocity', True, 'learnings.html')}{card('decision_throughput', href='decisions.html')}
 {card('decision_latency', href='decisions.html')}{card('idea_to_launch', href='experiments.html')}
 {card('learning_rate', href='experiments.html')}{card('decision_quality', href='decisions.html')}
 {card('autonomy', href='agents.html')}{card('reliability', href='agents.html')}</div>
 <h2>Decision activity</h2>{heatmap(metrics.daily_decisions(con, labels), db.utcnow().date())}
+<h2>Current opportunity pipeline</h2><div class="two"><div><h3>Captured signals</h3><table><tr><th>Signal</th><th>Project</th><th>Status</th><th>Owner</th><th>Data</th></tr>
+{"".join(f'<tr><td>{E(s["title"])}<div class="muted">{E(s["source"] or "")}</div></td><td>{E(s["project_title"] or "—")}</td><td><span class="st">{E(s["status"])}</span></td><td>{E(s["owner"] or "unassigned")}</td><td>{lbl(s["data_label"])}</td></tr>' for s in signals) or '<tr><td colspan="5" class="muted">No signals captured yet. Start with a customer problem, market change, or test idea.</td></tr>'}</table></div>
+<div><h3>Qualified opportunities</h3><table><tr><th>Opportunity</th><th>Project</th><th>Score</th><th>Owner</th><th>Data</th></tr>
+{"".join(f'<tr><td>{E(o["title"])}<div class="muted">{E(o["decision_question"] or "")}</div></td><td>{E(o["project_title"] or "—")}</td><td>{o["opportunity_score"]:.1f}/100</td><td>{E(o["owner"] or "unassigned")}</td><td>{lbl(o["data_label"])}</td></tr>' for o in opportunities) or '<tr><td colspan="5" class="muted">No opportunities qualified yet.</td></tr>'}</table></div></div>
 <div class="two" style="margin-top:16px">{throughput_chart(metrics.weekly_throughput_vs_reliability(con))}
 <div class="card"><div class="k">Experiment outcomes (latest analysis each) · <a href="experiments.html">all experiments</a></div>
 <table style="border:0;margin-top:6px">{dist_rows}</table></div></div>

@@ -39,6 +39,63 @@ def value_of_information(investment_at_risk: float, p_failure: float, p_detect: 
             "excludes": ["false positives", "missed upside", "cost of delay", "alternative actions"]}
 
 
+def create_objective(con, project_id: str, title: str, north_star_metric: str | None, owner: str,
+                     label: str = "real") -> str:
+    """Create a project's measurable outcome objective."""
+    if not db.one(con, "select id from projects where id = ?", project_id):
+        raise ValueError(f"unknown project: {project_id}")
+    oid = db.new_id("obj")
+    with con:
+        con.execute("insert into objectives (id,title,north_star_metric,data_label,created_at,project_id) "
+                    "values (?,?,?,?,?,?)", (oid, title, north_star_metric, label, db.now(), project_id))
+        db.event(con, owner, "objective", oid, "created", project_id=project_id)
+    return oid
+
+
+def capture_signal(con, project_id: str, title: str, notes: str, source: str, owner: str,
+                   label: str = "real") -> str:
+    """Capture an observation or idea as a signal without pretending it is already a validated opportunity."""
+    project = db.one(con, "select objective_id from projects where id = ?", project_id)
+    if project is None:
+        raise ValueError(f"unknown project: {project_id}")
+    sid = db.new_id("sig")
+    with con:
+        con.execute("insert into signals (id,objective_id,title,source,observed_at,data_label,project_id,owner,notes,status) "
+                    "values (?,?,?,?,?,?,?,?,?,?)",
+                    (sid, project["objective_id"], title, source or None, db.now(), label,
+                     project_id, owner, notes or None, "new"))
+        db.event(con, owner, "signal", sid, "captured", project_id=project_id, source=source or None)
+    return sid
+
+
+def qualify_signal(con, signal_id: str, title: str, decision_question: str, owner: str,
+                   rubric: Rubric | dict, investment_at_risk: float | None = None,
+                   p_failure: float | None = None, p_detect: float | None = None,
+                   test_cost: float | None = None) -> dict:
+    """Score an opportunity separately from risk and feasibility; VOI is optional and assumption-labeled."""
+    sig = db.one(con, "select * from signals where id = ?", signal_id)
+    if sig is None:
+        raise ValueError(f"unknown signal: {signal_id}")
+    score = opportunity_score(rubric)
+    voi_values = (investment_at_risk, p_failure, p_detect, test_cost)
+    voi = None
+    if any(v is not None for v in voi_values):
+        if any(v is None for v in voi_values):
+            raise ValueError("VOI requires investment_at_risk, p_failure, p_detect and test_cost")
+        voi = value_of_information(*voi_values)
+    oid = db.new_id("opp")
+    with con:
+        con.execute("insert into opportunities (id,objective_id,title,rubric_json,opportunity_score,voi_json,data_label,"
+                    "created_at,project_id,signal_id,owner,decision_question,status) values (?,?,?,?,?,?,?,?,?,?,?,?,?)",
+                    (oid, sig["objective_id"], title, json.dumps(score, sort_keys=True), score["score"],
+                     json.dumps(voi, sort_keys=True) if voi else None, sig["data_label"], db.now(),
+                     sig["project_id"], signal_id, owner, decision_question, "prioritized"))
+        db.link(con, "signal", signal_id, "supports", "opportunity", oid)
+        db.event(con, owner, "opportunity", oid, "prioritized", score=score["score"], band=score["band"], voi=voi)
+        con.execute("update signals set status = 'qualified' where id = ?", (signal_id,))
+    return {"id": oid, "score": score, "voi": voi}
+
+
 QUALITY_ANCHORS = {
     "framing": ("vague", "objective stated", "objective + constraints + success criteria"),
     "alternatives": ("one option", "several options", "feasible options incl. status quo"),

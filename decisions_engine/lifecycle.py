@@ -12,7 +12,7 @@ import hashlib
 import json
 
 from . import db, governance, stats, work
-from .contracts import ArmResult, HypothesisProposal, Plan
+from .contracts import ArmResult, HypothesisProposal, Plan, ResearchDesign
 
 TRANSITIONS = {
     "proposed": {"validated", "blocked", "failed"},
@@ -64,10 +64,16 @@ def propose_hypothesis(con, proposal: HypothesisProposal | dict, created_by: str
     return hid
 
 
-def create_experiment(con, hypothesis_id: str, title: str, plan: Plan | dict, label: str, actor: str = "agent",
+def create_experiment(con, hypothesis_id: str, title: str, plan: Plan | ResearchDesign | dict, label: str, actor: str = "agent",
                       project_id: str | None = None, campaign_id: str | None = None,
                       owner: str | None = None) -> str:
-    p = plan if isinstance(plan, Plan) else Plan(**plan)
+    raw = plan.model_dump() if isinstance(plan, (Plan, ResearchDesign)) else plan
+    if isinstance(plan, (Plan, ResearchDesign)):
+        p = plan
+    elif raw.get("evidence_mode") == "optimization" or "baseline" in raw:
+        p = Plan(**raw)
+    else:
+        p = ResearchDesign(**raw)
     project_id = work.ensure_campaign_project(con, project_id, campaign_id)
     if label == "real" and (not project_id or not owner):
         raise ValueError("real experiments require project_id and owner")
@@ -121,7 +127,24 @@ def update_plan(con, eid, changes: dict, actor="agent"):
 def validate_design(con, eid, actor="engine") -> dict:
     """Feasibility gate. An underpowered or too-slow design is blocked with a recommended alternative."""
     plan = plan_of(con, eid)
-    f = stats.feasibility(plan)
+    if plan.get("evidence_mode") in ("discovery", "validation") and "baseline" not in plan:
+        d = ResearchDesign(**{k: v for k, v in plan.items() if not k.startswith("_")})
+        if d.evidence_mode == "validation":
+            estimated_days = d.target_sample / d.daily_eligible
+            feasible = estimated_days <= d.max_duration_days
+            reasons = [] if feasible else [
+                f"estimated enrollment is {estimated_days:.1f} days, beyond the {d.max_duration_days}-day limit"
+            ]
+        else:
+            estimated_days, feasible, reasons = None, True, []
+        f = {"feasible": feasible, "mode": d.evidence_mode, "method": d.method,
+             "estimated_enrollment_days": estimated_days,
+             "statistical_power": "not applicable" if d.evidence_mode == "discovery" else "demand threshold",
+             "reasons": reasons,
+             "recommendation": "Design completeness passed; discovery evidence remains directional." if feasible else
+                              "Change the audience, method, target sample or timebox before launch."}
+    else:
+        f = stats.feasibility(plan)
     with con:
         con.execute("update preregistrations set feasibility_json = ? where experiment_id = ?", (json.dumps(f), eid))
         if f["feasible"]:
@@ -178,6 +201,28 @@ def record_results(con, eid, arms: list[ArmResult | dict], source: str):
         db.event(con, "engine", "experiment", eid, "results_recorded", source=source)
 
 
+def record_observation(con, eid: str, method: str, summary: str, source: str,
+                       sample_size: int | None = None, positive_count: int | None = None,
+                       detail: dict | None = None):
+    """Record qualitative discovery or validation evidence without coercing it into A/B results."""
+    st = state(con, eid)
+    if st not in ("running", "completed", "stopped"):
+        raise TransitionError(f"{eid}: observations only come from a launched experiment (state: {st})")
+    if sample_size is not None and sample_size < 0:
+        raise ValueError("sample_size must be non-negative")
+    if positive_count is not None and (sample_size is None or positive_count < 0 or positive_count > sample_size):
+        raise ValueError("positive_count must be between 0 and sample_size")
+    oid = db.new_id("obs")
+    with con:
+        con.execute("insert into experiment_observations (id,experiment_id,source,method,summary,sample_size,"
+                    "positive_count,detail_json,created_at) values (?,?,?,?,?,?,?,?,?)",
+                    (oid, eid, source, method, summary, sample_size, positive_count,
+                     json.dumps(detail or {}, sort_keys=True), db.now()))
+        db.event(con, "engine", "experiment", eid, "observation_recorded", observation_id=oid,
+                 method=method, sample_size=sample_size)
+    return oid
+
+
 def _arms(con, eid):
     r = {x["arm"]: x for x in db.rows(con, "select * from results where experiment_id = ?", eid)}
     if not r:
@@ -211,18 +256,39 @@ def evaluate(con, eid, guardrails: list[dict] | None = None, actor="engine") -> 
     if not plan.get("_hash"):
         raise LockedPlanError(f"{eid}: no locked preregistration; results can't be evaluated")
     st = state(con, eid)
-    r = _arms(con, eid)
-    if plan["evidence_mode"] == "validation":
-        t = r.get("treatment") or r.get("control")
-        a = stats.analyze_validation(plan, t["conversions"], t["exposed"] if t["exposed"] is not None else t["assigned"])
-    elif plan["evidence_mode"] == "optimization":
-        a = stats.analyze(plan, stats.Arm(r["control"]["assigned"], r["control"]["conversions"], r["control"]["exposed"]),
-                          stats.Arm(r["treatment"]["assigned"], r["treatment"]["conversions"], r["treatment"]["exposed"]),
-                          guardrails)
-        a["claim_type"] = "causal"
-    else:
+    if plan["evidence_mode"] == "discovery" and "baseline" not in plan:
+        observations = db.rows(con, "select * from experiment_observations where experiment_id = ? order by created_at", eid)
+        if not observations:
+            raise ValueError(f"{eid}: record at least one observation before evaluation")
         a = {"stats_version": stats.STATS_VERSION, "outcome_class": "inconclusive", "decision_grade": True,
-             "claim_type": "directional", "reason": "discovery evidence is directional; no statistical claim"}
+             "claim_type": "directional", "reason": "discovery evidence is directional; no statistical claim",
+             "method": plan["method"], "observations": len(observations),
+             "sample_size": sum(o["sample_size"] or 0 for o in observations),
+             "synthesis": "\\n\\n".join(o["summary"] for o in observations)}
+    elif plan["evidence_mode"] == "validation" and "baseline" not in plan:
+        observations = db.rows(con, "select * from experiment_observations where experiment_id = ? order by created_at", eid)
+        if not observations:
+            raise ValueError(f"{eid}: record at least one demand observation before evaluation")
+        n = sum(o["sample_size"] or 0 for o in observations)
+        k = sum(o["positive_count"] or 0 for o in observations)
+        validation_plan = {"alpha": 0.05, "success_threshold": plan["success_threshold"],
+                           "sample_size_per_arm": plan["target_sample"]}
+        a = stats.analyze_validation(validation_plan, k, n)
+        a.update(method=plan["method"], observations=len(observations),
+                 synthesis="\\n\\n".join(o["summary"] for o in observations))
+    else:
+        r = _arms(con, eid)
+        if plan["evidence_mode"] == "validation":
+            t = r.get("treatment") or r.get("control")
+            a = stats.analyze_validation(plan, t["conversions"], t["exposed"] if t["exposed"] is not None else t["assigned"])
+        elif plan["evidence_mode"] == "optimization":
+            a = stats.analyze(plan, stats.Arm(r["control"]["assigned"], r["control"]["conversions"], r["control"]["exposed"]),
+                              stats.Arm(r["treatment"]["assigned"], r["treatment"]["conversions"], r["treatment"]["exposed"]),
+                              guardrails)
+            a["claim_type"] = "causal"
+        else:
+            a = {"stats_version": stats.STATS_VERSION, "outcome_class": "inconclusive", "decision_grade": True,
+                 "claim_type": "directional", "reason": "discovery evidence is directional; no statistical claim"}
     if st == "stopped" and a.get("outcome_class") is None:
         a.update(outcome_class="inconclusive", decision_grade=True,
                  reason="stopped early by a guardrail; the effect is unread, the harm is the finding")

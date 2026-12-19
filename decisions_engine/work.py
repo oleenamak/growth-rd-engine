@@ -33,18 +33,20 @@ def upsert_project(con, record: dict) -> str:
     status = _required(record, "status")
     description = record.get("description")
     source_ref = record.get("source_ref")
+    objective_id = record.get("objective_id")
     existing = db.one(con, "select * from projects where id = ?", project_id)
     if existing and (existing["title"], existing["description"], existing["owner"], existing["status"],
-                     existing["source_ref"]) == (title, description, owner, status, source_ref):
+                     existing["source_ref"], existing["objective_id"]) == (title, description, owner, status,
+                                                                              source_ref, objective_id):
         return project_id
     now = db.now()
     with con:
         con.execute(
-            "insert into projects (id,title,description,owner,status,source_ref,created_at,updated_at) "
-            "values (?,?,?,?,?,?,?,?) on conflict(id) do update set title=excluded.title,"
+            "insert into projects (id,title,description,owner,status,source_ref,objective_id,created_at,updated_at) "
+            "values (?,?,?,?,?,?,?,?,?) on conflict(id) do update set title=excluded.title,"
             "description=excluded.description,owner=excluded.owner,status=excluded.status,"
-            "source_ref=excluded.source_ref,updated_at=excluded.updated_at",
-            (project_id, title, description, owner, status, source_ref, now, now),
+            "source_ref=excluded.source_ref,objective_id=excluded.objective_id,updated_at=excluded.updated_at",
+            (project_id, title, description, owner, status, source_ref, objective_id, now, now),
         )
         db.event(con, owner, "project", project_id, "created" if not existing else "updated", status=status)
     return project_id
